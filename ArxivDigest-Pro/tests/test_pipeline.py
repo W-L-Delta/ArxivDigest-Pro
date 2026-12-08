@@ -463,5 +463,152 @@ class TestArxivDigestPro(unittest.TestCase):
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
+class TestAntiStitchingGuardrailEdgeCases(unittest.TestCase):
+    """Regression guards for malformed / ambiguous LLM output hitting the guardrail.
+
+    The guardrail trusts whatever the reviewer model returns, so it has to stay
+    correct when that output is sloppy: string booleans, near-synonym labels,
+    prose in a field that should be an object, or a verdict worded differently
+    from the two phrasings the prompt suggests.
+    """
+
+    HIGH = {"novelty": 4.6, "authenticity_rigor": 4.6, "relevance": 4.6, "impact_clarity": 4.6}
+
+    def _review(self, **overrides):
+        review = {"score_breakdown": dict(self.HIGH), "final_score": 4.6}
+        review.update(overrides)
+        return review
+
+    def test_engineering_stitching_wording_is_caught(self):
+        """Every natural way of saying "this is stitched" must trip the cap."""
+        verdicts = (
+            "【纯模块拼接/PASS】所有模块均为已有技术组合。",
+            "【纯工程拼接/PASS】",
+            "工程拼接：A 模型 + B 注意力 + C 损失。",
+            "本质上是模块拼装，没有机理级改动。",
+            "缝合怪，各模块直接照搬。",
+        )
+        for verdict in verdicts:
+            with self.subTest(verdict=verdict):
+                norm, passed, reason = enforce_anti_stitching_and_scoring(
+                    self._review(substantive_change_verdict=verdict), 3.0
+                )
+                self.assertFalse(passed)
+                self.assertEqual(reason, "pure_stitching")
+                self.assertTrue(norm["is_pure_stitching"])
+                self.assertLessEqual(norm["final_score"], 2.8)
+
+    def test_negated_verdict_is_not_treated_as_stitching(self):
+        """A verdict that *denies* stitching must not be read as evidence of it."""
+        verdicts = (
+            "并非纯模块拼接，提出了新的训练目标。",
+            "不是工程拼接，核心机制有实质改动。",
+            "非纯拼接：注意力结构被重写。",
+            "【有实质改动】非简单拼接。",
+        )
+        for verdict in verdicts:
+            with self.subTest(verdict=verdict):
+                norm, passed, reason = enforce_anti_stitching_and_scoring(
+                    self._review(substantive_change_verdict=verdict), 3.0
+                )
+                self.assertTrue(passed, f"{verdict!r} flagged as stitching ({reason})")
+                self.assertFalse(norm["is_pure_stitching"])
+
+    def test_string_booleans_are_honoured(self):
+        """`bool("false")` is True -- a string flag must not invert the verdict."""
+        norm, passed, reason = enforce_anti_stitching_and_scoring(
+            self._review(
+                is_pure_stitching="false",
+                is_engineering_stitching="false",
+                is_solid="false",
+                substantive_change_verdict="【有实质改动】",
+                method_modules=[
+                    {
+                        "module_name": "自定义采样器",
+                        "source_paper": "Original / 本文原创",
+                        "modification_level": "substantive_innovation",
+                    }
+                ],
+            ),
+            3.0,
+        )
+        self.assertTrue(passed, reason)
+        self.assertFalse(norm["is_pure_stitching"])
+        self.assertFalse(norm["is_solid"])
+
+    def test_near_synonym_modification_level_counts_as_innovation(self):
+        """`substantive` is an unambiguous synonym and must not be downgraded."""
+        for level in ("substantive", "Novel", "original work", "SUBSTANTIVE-INNOVATION"):
+            with self.subTest(level=level):
+                norm, passed, reason = enforce_anti_stitching_and_scoring(
+                    self._review(
+                        substantive_change_verdict="【有实质改动】",
+                        method_modules=[{"module_name": "m", "modification_level": level}],
+                    ),
+                    3.0,
+                )
+                self.assertTrue(passed, f"{level!r} was downgraded ({reason})")
+                self.assertEqual(norm["method_modules"][0]["modification_level"], "substantive_innovation")
+
+    def test_unknown_modification_level_stays_conservative(self):
+        """An unrecognised label must not become evidence of innovation."""
+        norm, passed, _ = enforce_anti_stitching_and_scoring(
+            self._review(method_modules=[{"module_name": "m", "modification_level": "weird_label"}]),
+            3.0,
+        )
+        self.assertFalse(passed)
+        self.assertEqual(norm["method_modules"][0]["modification_level"], "minor_adaptation")
+
+    def test_non_dict_score_breakdown_does_not_crash(self):
+        """Prose in score_breakdown used to raise AttributeError and drop the paper."""
+        norm, passed, _ = enforce_anti_stitching_and_scoring(
+            self._review(score_breakdown="novelty 4.2, rigor 4.0", final_score=4.2), 3.0
+        )
+        self.assertAlmostEqual(norm["final_score"], 4.2, places=1)
+        self.assertTrue(passed)
+        self.assertEqual(set(norm["score_breakdown"]), {"novelty", "authenticity_rigor", "relevance", "impact_clarity"})
+
+    def test_non_finite_scores_do_not_become_top_marks(self):
+        """min(5.0, nan) is 5.0, so a NaN used to clamp to the best possible score."""
+        nan = float("nan")
+        norm, passed, _ = enforce_anti_stitching_and_scoring(
+            {
+                "score_breakdown": {"novelty": nan, "authenticity_rigor": nan, "relevance": nan, "impact_clarity": nan},
+                "final_score": nan,
+            },
+            3.0,
+        )
+        self.assertLessEqual(norm["final_score"], 0.1)
+        self.assertFalse(passed)
+
+    def test_math_mode_string_flags_are_honoured(self):
+        from relevancy import enforce_math_scoring
+
+        norm, passed, reason = enforce_math_scoring(
+            {
+                "has_fatal_flaw": "false",
+                "is_engineering_stitching": "false",
+                "score_breakdown": {
+                    "core_idea_depth": 4.6,
+                    "proof_brilliance": 4.6,
+                    "rigor_credibility": 4.6,
+                    "relevance": 4.6,
+                },
+                "final_score": 4.6,
+            },
+            3.0,
+        )
+        self.assertTrue(passed, reason)
+        self.assertFalse(norm["has_fatal_flaw"])
+
+    def test_math_mode_tolerates_non_dict_breakdown(self):
+        from relevancy import enforce_math_scoring
+
+        norm, _passed, _reason = enforce_math_scoring(
+            {"score_breakdown": ["not", "a", "dict"], "final_score": 4.0}, 3.0
+        )
+        self.assertEqual(set(norm["score_breakdown"]), {"core_idea_depth", "proof_brilliance", "rigor_credibility", "relevance"})
+
+
 if __name__ == "__main__":
     unittest.main()

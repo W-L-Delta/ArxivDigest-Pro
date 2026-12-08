@@ -7,7 +7,9 @@ Unified two-stage paper screening & deep review engine (supports both AI Standar
     (fatal flaw -> score <= 2.2 & PASS), 5-point decimal scoring.
 """
 import logging
+import math
 import os
+import re
 import sys
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -57,7 +59,94 @@ def _clamp_score(value: Any, low: float = 0.0, high: float = 5.0) -> float:
         num = float(value)
     except (TypeError, ValueError):
         return 0.0
+    if not math.isfinite(num):
+        # min(high, nan) returns high, so a NaN would otherwise clamp to 5.0 --
+        # the best possible score. json.loads() accepts the NaN literal, so a
+        # model can actually produce one.
+        return 0.0
     return round(max(low, min(high, num)), 1)
+
+
+_TRUTHY_STRINGS = ("true", "yes", "y", "1")
+_FALSEY_STRINGS = ("false", "no", "n", "0")
+
+
+def _as_bool(value: Any, default: bool = False) -> bool:
+    """Coerce a model-supplied flag to bool, honouring the "false" string.
+
+    ``bool("false")`` is True, so a string flag coming back from an LLM would
+    silently invert the verdict: a paper the model explicitly marked as *not*
+    stitched together would be capped to 2.8 and rejected.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in _TRUTHY_STRINGS:
+            return True
+        if text in _FALSEY_STRINGS:
+            return False
+    return default
+
+
+# Wording an LLM actually uses when it judges a paper to be module stitching.
+_STITCHING_TERMS = (
+    "纯模块拼接",
+    "纯拼接",
+    "工程拼接",
+    "模块拼装",
+    "拼接怪",
+    "缝合怪",
+)
+# Negation directly in front of one of the terms, e.g. "不是工程拼接".
+_NEGATED_TERM_RE = re.compile(r"(?:不是|并非|绝非|不属于|而不是|而非|无|非)\s*$")
+
+
+def _verdict_indicates_stitching(verdict: str) -> bool:
+    """True when the verdict asserts stitching, ignoring negated mentions."""
+    text = str(verdict or "")
+    for term in _STITCHING_TERMS:
+        for match in re.finditer(re.escape(term), text):
+            prefix = text[max(0, match.start() - 4) : match.start()]
+            if _NEGATED_TERM_RE.search(prefix):
+                continue
+            return True
+    return False
+
+
+_VALID_MODIFICATION_LEVELS = ("verbatim_reuse", "minor_adaptation", "substantive_innovation")
+# Unambiguous synonyms an LLM reaches for instead of the three canonical labels.
+_MODIFICATION_LEVEL_ALIASES = {
+    "verbatim_reuse": "verbatim_reuse",
+    "verbatim": "verbatim_reuse",
+    "reuse": "verbatim_reuse",
+    "direct_reuse": "verbatim_reuse",
+    "minor_adaptation": "minor_adaptation",
+    "minor": "minor_adaptation",
+    "adaptation": "minor_adaptation",
+    "minor_tweak": "minor_adaptation",
+    "substantive_innovation": "substantive_innovation",
+    "substantive": "substantive_innovation",
+    "novel": "substantive_innovation",
+    "original": "substantive_innovation",
+    "original_work": "substantive_innovation",
+    "new_primitive": "substantive_innovation",
+}
+
+
+def _normalize_level(raw: Any) -> str:
+    """Map a model-supplied modification level onto the canonical three labels.
+
+    Unknown labels still fall back to ``minor_adaptation`` (the historical,
+    conservative behaviour) -- only unambiguous synonyms are promoted, so this
+    cannot turn an unrecognised label into evidence of innovation.
+    """
+    text = str(raw or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if text in _MODIFICATION_LEVEL_ALIASES:
+        return _MODIFICATION_LEVEL_ALIASES[text]
+    return text if text in _VALID_MODIFICATION_LEVELS else "minor_adaptation"
 
 
 def enforce_anti_stitching_and_scoring(
@@ -73,9 +162,7 @@ def enforce_anti_stitching_and_scoring(
     for m in modules:
         if not isinstance(m, dict):
             continue
-        level = str(m.get("modification_level", "verbatim_reuse")).strip().lower()
-        if level not in ("verbatim_reuse", "minor_adaptation", "substantive_innovation"):
-            level = "minor_adaptation"
+        level = _normalize_level(m.get("modification_level", "verbatim_reuse"))
         if level == "substantive_innovation":
             has_substantive_innovation = True
         normalized_modules.append(
@@ -87,8 +174,8 @@ def enforce_anti_stitching_and_scoring(
             }
         )
 
-    is_pure_stitching = bool(review.get("is_pure_stitching", False))
-    is_eng_flag = bool(review.get("is_engineering_stitching", False))
+    is_pure_stitching = _as_bool(review.get("is_pure_stitching", False))
+    is_eng_flag = _as_bool(review.get("is_engineering_stitching", False))
     verdict = str(review.get("substantive_change_verdict", "")).strip()
 
     # Code-level strict anti-stitching guardrail:
@@ -99,16 +186,14 @@ def enforce_anti_stitching_and_scoring(
         is_pure_stitching = True
     if is_eng_flag:
         is_pure_stitching = True
-    if (
-        not has_substantive_innovation
-        and verdict
-        and ("纯模块拼接" in verdict or "纯拼接" in verdict or "工程拼接怪" in verdict)
-        and "非拼接" not in verdict
-        and "不是工程拼接" not in verdict
-    ):
+    if not has_substantive_innovation and verdict and _verdict_indicates_stitching(verdict):
         is_pure_stitching = True
 
-    raw_breakdown = review.get("score_breakdown") or {}
+    raw_breakdown = review.get("score_breakdown")
+    if not isinstance(raw_breakdown, dict):
+        # A model occasionally returns prose here; .get() on a str would raise and
+        # drop the paper from both the accepted and the rejected lists.
+        raw_breakdown = {}
     breakdown = {
         k: _clamp_score(raw_breakdown.get(k, review.get("final_score", 0.0)))
         for k in SCORE_WEIGHTS
@@ -141,7 +226,7 @@ def enforce_anti_stitching_and_scoring(
         "summary": str(review.get("summary", "")).strip(),
         "method_modules": normalized_modules,
         "innovation_core_points": core_points,
-        "is_solid": bool(review.get("is_solid", False)),
+        "is_solid": _as_bool(review.get("is_solid", False)),
         "solidity_note": str(review.get("solidity_note", "")).strip() or "未给出 solid 判定依据。",
         "is_pure_stitching": is_pure_stitching,
         "is_engineering_stitching": is_engineering_stitching,
@@ -182,8 +267,10 @@ def enforce_math_scoring(
             elif isinstance(item, str) and item.strip():
                 highlights.append({"step_or_lemma": "证明技巧", "insight": item.strip()})
 
-    has_fatal_flaw = bool(review.get("has_fatal_flaw", False))
-    raw_bd = review.get("score_breakdown") or {}
+    has_fatal_flaw = _as_bool(review.get("has_fatal_flaw", False))
+    raw_bd = review.get("score_breakdown")
+    if not isinstance(raw_bd, dict):
+        raw_bd = {}
     breakdown = {
         k: _clamp_score(raw_bd.get(k, review.get("final_score", 0.0)))
         for k in MATH_SCORE_WEIGHTS
@@ -211,9 +298,9 @@ def enforce_math_scoring(
             for x in (review.get("innovation_core_points") or [])
             if str(x).strip()
         ][:4],
-        "is_solid": bool(review.get("is_solid", False)),
+        "is_solid": _as_bool(review.get("is_solid", False)),
         "solidity_note": str(review.get("solidity_note", "")).strip() or "未给出 solid 判定依据。",
-        "is_engineering_stitching": bool(review.get("is_engineering_stitching", False)),
+        "is_engineering_stitching": _as_bool(review.get("is_engineering_stitching", False)),
         "stitching_note": str(review.get("stitching_note", "")).strip() or "未给出拼接判定依据。",
         "has_fatal_flaw": has_fatal_flaw,
         "rigor_note": str(review.get("rigor_note", "")).strip(),
@@ -276,7 +363,7 @@ def stage1_filter_papers(
                 if pid not in paper_by_id:
                     continue
                 s1_score = _clamp_score(item.get("stage1_score", 0.0))
-                keep = bool(item.get("keep", s1_score >= 3.0))
+                keep = _as_bool(item.get("keep"), s1_score >= 3.0)
                 if keep and s1_score >= 2.8:
                     enriched = dict(paper_by_id[pid])
                     enriched["stage1_score"] = s1_score
