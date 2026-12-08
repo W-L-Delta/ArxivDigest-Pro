@@ -9,6 +9,7 @@
 [![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20iOS%20%7C%20Android-lightgrey)]()
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)]()
+由 [@xiaoxiaoLee424](https://github.com/xiaoxiaoLee424) 和 [@Hawaii-xwy](https://github.com/Hawaii-xwy) 共同发起并开发。
 
 </div>
 
