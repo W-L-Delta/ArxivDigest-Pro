@@ -86,6 +86,31 @@
 - 敏感设置仅限本机访问
 - **不填大模型 API Key 也能启动**，海报 / 视频 / 查重自动降级为基础模式
 
+
+---
+
+## 界面预览
+
+<div align="center">
+
+### 🖥️ 电脑版 · 空间玻璃工作台
+
+<img src="docs/screenshots/desktop.png" width="860" alt="电脑版工作台" />
+
+<br/><br/>
+
+### 📱 手机版 · PWA 沉浸式刷论文
+
+<img src="docs/screenshots/mobile.png" width="300" alt="手机版" />
+
+<br/><br/>
+
+### 💬 按方向分类的共享评论区
+
+<img src="docs/screenshots/comments.png" width="860" alt="分区评论区" />
+
+</div>
+
 ---
 
 ## 快速开始
