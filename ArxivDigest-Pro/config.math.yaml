@@ -1,0 +1,76 @@
+# ==============================================================================
+# ArxivDigest-Pro 数学特化版（arXiv + Hexagon 双源）配置文件
+# 可在网页后台、手机 App 或运行 python src/configure.py --prompt "..." 随时修改
+# ==============================================================================
+
+mode: "math"
+
+# 启用双源：同时抓取 arXiv 数学分类 与 Hexagon Math (https://hexagonmath.org/)
+sources:
+  - "arxiv"
+  - "hexagon"
+
+# 1. 目标数学学科（支持跨方向多选，arXiv 与 Hexagon 通用标准 math.* 代码）
+categories:
+  - "math.AG"  # Algebraic Geometry（代数几何）
+  - "math.NT"  # Number Theory（数论）
+  - "math.AP"  # Analysis of PDEs（偏微分方程分析）
+  - "math.DG"  # Differential Geometry（微分几何）
+  - "math.CO"  # Combinatorics（组合数学）
+  - "math.FA"  # Functional Analysis（泛函分析）
+  - "math.PR"  # Probability（概率论）
+  - "math.OC"  # Optimization and Control（优化与控制）
+  - "math.GT"  # Geometric Topology（几何拓扑）
+  - "math.RT"  # Representation Theory（表示论）
+
+# 2. 研究兴趣（可随时用自然语言提示词修改）
+interest: |
+  1. 纯数学与应用数学中的重要定理突破、经典公开猜想进展与反例构造
+  2. 几何、代数、分析、数论、组合与概率中的非平凡新证明技巧或统一框架
+  3. 带有 Lean 4 / Coq 形式化验证的高质量数学工作（含 arXiv 与 Hexagon 预印本）
+  4. 排除：纯教学讲义、无证明的空泛猜测、或存在明显数学逻辑硬伤的民科论文
+
+# 3. 数学特化评审要求（可随时通过提示词或网页后台自由修改）
+extra_requirements: |
+  1. 指出论文的核心思想：清晰提炼论文解决的核心数学问题/猜想、主定理陈述与最本质的数学直觉。
+  2. 指出证明思路的亮点并予以总结：逐条指出证明中最关键的引理构造、非平凡技巧、反例构造或跨越核心障碍的巧思，并给出整体证明路线总结。
+  3. 若论文包含 Lean 4 等形式化验证或 AI 辅助证明说明，需客观指出其验证范围；若发现明显逻辑谬误或低质灌水，直接给 3.0 分以下并 Pass。
+
+# 4. 筛选与评分参数
+pipeline:
+  top_k: 10
+  pass_threshold: 3.0
+  stage1_max_candidates: 25
+  stage1_batch_size: 12
+  enable_fulltext_method_check: true
+  fulltext_max_chars: 10000
+  backfill_days: 2
+  max_papers_per_fetch: 250
+
+# 5. 论文资源配套（PDF、Lean/GitHub 代码）
+resources:
+  fetch_code_and_weights: true
+  download_pdfs: true
+  attach_pdfs_to_email: true
+  max_email_attachment_mb: 100
+
+# 6. LLM 模型配置
+llm:
+  stage1_model: "gpt-4o-mini"
+  stage2_model: "gpt-4o"
+  config_model: "gpt-4o-mini"
+  temperature: 0.2
+  max_retries: 3
+  request_timeout: 90
+
+# 7. 定时推送与输出配置
+schedule:
+  timezone: "Asia/Shanghai"
+  hour: 8
+  minute: 0
+
+output:
+  dir: "./outputs"
+  data_dir: "./data"
+  history_file: "./data/pushed_history.json"
+  save_rejected_log: true

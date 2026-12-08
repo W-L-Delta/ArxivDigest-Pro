@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.template
+__pycache__/
+*.pyc
+data/
+outputs/
+*.db
+dist/
+build/
+*.spec
+.DS_Store
+active_mode.txt
+*.bak.*

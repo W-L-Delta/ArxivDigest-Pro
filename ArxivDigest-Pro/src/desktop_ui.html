@@ -1,0 +1,2436 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-client="desktop">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArxivDigest-Pro · 电脑端空间玻璃科研工作台</title>
+  <link rel="icon" href="/assets/favicon.png" type="image/png" />
+  <meta name="theme-color" content="#070b12" />
+  <link rel="stylesheet" href="/assets/katex/katex.min.css" />
+  <script src="/assets/katex/katex.min.js"></script>
+  <style>
+    :root {
+      --halo-color: #4f86ff;
+      --halo-glow: rgba(59, 130, 246, 0.78);
+      --halo-outer: rgba(37, 99, 235, 0.42);
+      --glass-tint: rgba(255, 255, 255, 0.11);
+      --glass-border: rgba(255, 255, 255, 0.30);
+    }
+    body.theme-cyber { --halo-color:#22d3ee; --halo-glow:rgba(34,211,238,.82); --halo-outer:rgba(217,70,239,.42); --glass-tint:rgba(15,23,42,.26); --glass-border:rgba(165,243,252,.34); }
+    body.theme-chimes { --halo-color:#818cf8; --halo-glow:rgba(129,140,248,.82); --halo-outer:rgba(99,102,241,.42); --glass-tint:rgba(15,23,42,.22); --glass-border:rgba(199,210,254,.32); }
+    body.theme-sakura { --halo-color:#f472b6; --halo-glow:rgba(244,114,182,.80); --halo-outer:rgba(219,39,119,.40); --glass-tint:rgba(30,15,35,.22); --glass-border:rgba(251,207,232,.34); }
+    body.theme-maple { --halo-color:#fb923c; --halo-glow:rgba(251,146,60,.82); --halo-outer:rgba(234,88,12,.42); --glass-tint:rgba(30,18,12,.26); --glass-border:rgba(254,215,170,.34); }
+    body.theme-ice { --halo-color:#38bdf8; --halo-glow:rgba(56,189,248,.82); --halo-outer:rgba(14,165,233,.42); --glass-tint:rgba(15,28,46,.22); --glass-border:rgba(186,230,253,.36); }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #f8fafc; background: #070b12; user-select: none;
+    }
+    .desktop-viewport { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+    .wp-bg {
+      position: absolute; inset: -24px; z-index: 0;
+      background-size: cover; background-position: center;
+      filter: brightness(0.84) saturate(1.06);
+      transition: background-image 0.55s ease, filter 0.55s cubic-bezier(0.22,1,0.36,1), transform 0.55s cubic-bezier(0.22,1,0.36,1);
+      will-change: transform;
+    }
+    .desktop-viewport.sheet-open .wp-bg { filter: brightness(0.52) saturate(1.08); }
+    .desktop-viewport.focus-zoom .wp-bg { filter: brightness(0.7) saturate(1.06); }
+    .wp-fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    .wp-scrim { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: none; }
+    body.has-custom-wp .wp-scrim { display: block; }
+    .wp-vignette {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background: linear-gradient(180deg, rgba(6,10,18,0.36) 0%, rgba(6,10,18,0.06) 42%, rgba(6,10,18,0.58) 100%);
+    }
+
+    .spatial-layer {
+      position: relative; z-index: 3; width: 100%; height: 100%;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 20px 32px;
+      transition: transform 0.55s cubic-bezier(0.22,1,0.36,1), opacity 0.4s ease;
+    }
+    .desktop-viewport.sheet-open .spatial-layer { transform: scale(0.9) translateY(-22px); opacity: 0.14; pointer-events: none; }
+
+    .hud-header {
+      width: min(1240px, 94%); margin: 0 auto 14px;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+    }
+    .clock-big { font-size: clamp(48px, 4.6vw, 68px); font-weight: 300; letter-spacing: 0.05em; line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,0.45); }
+    .clock-sub { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-size: 14px; color: rgba(241,245,249,0.9); text-shadow: 0 2px 10px rgba(0,0,0,0.5); flex-wrap: wrap; }
+    .hud-right-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .hud-glass-btn {
+      padding: 7px 13px; border-radius: 999px;
+      background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.28);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      color: #fff; font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none; transition: all 0.2s ease;
+    }
+    .hud-glass-btn:hover { background: rgba(255,255,255,0.24); }
+    .hud-glass-btn.on { background: rgba(59,130,246,0.42); border-color: rgba(147,197,253,0.9); box-shadow: 0 0 16px var(--halo-outer); }
+
+    .pc-wp-strip {
+      width: min(1240px, 94%); margin: 0 auto 16px;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .pc-wp-label { font-size: 12px; color: rgba(226,232,240,0.78); margin-right: 4px; }
+
+    .carousel-stage {
+      position: relative; width: 100%; height: 340px;
+      perspective: 1600px; display: flex; align-items: center; justify-content: center; touch-action: none;
+    }
+    .carousel-rig {
+      position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.72s cubic-bezier(0.22,1,0.36,1); will-change: transform;
+    }
+    .tile {
+      position: absolute; width: 228px; height: 268px; border-radius: 22px;
+      background: linear-gradient(155deg, rgba(255,255,255,0.16) 0%, var(--glass-tint) 100%);
+      border: 1.25px solid var(--glass-border);
+      backdrop-filter: blur(11px) saturate(1.18); -webkit-backdrop-filter: blur(11px) saturate(1.18);
+      box-shadow: 0 18px 36px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.36);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 14px 16px 15px; cursor: pointer;
+      transition: transform 0.62s cubic-bezier(0.22,1,0.36,1), opacity 0.45s ease, filter 0.55s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+      overflow: visible; will-change: transform, opacity;
+    }
+    .tile.is-center {
+      border: 2.5px solid var(--halo-color);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.45), 0 0 30px var(--halo-glow), 0 0 70px var(--halo-outer),
+                  0 26px 52px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.58);
+      background: linear-gradient(155deg, rgba(255,255,255,0.22) 0%, rgba(59,130,246,0.14) 100%);
+      animation: centerFloat 5.4s ease-in-out infinite;
+    }
+    @keyframes centerFloat { 0%,100% { margin-top: 0; } 50% { margin-top: -8px; } }
+    .tile.is-far { filter: saturate(0.86) brightness(0.86); }
+    .tile.is-mid { filter: saturate(0.96); }
+    .tile-top { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 500; color: rgba(255,255,255,0.95); }
+    .tile-ico { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.16); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+    .tile-orb-box { flex: 1; display: flex; align-items: center; justify-content: center; transition: transform 0.5s cubic-bezier(0.22,1,0.36,1); }
+    .tile.is-center .tile-orb-box { transform: scale(1.24) translateY(-4px) rotateX(var(--tiltX, 0deg)) rotateY(var(--tiltY, 0deg)); }
+    .tile-orb-canvas { width: 150px; height: 150px; display: block; }
+    .tile-bottom { text-align: center; }
+    .tile-sub { font-size: 13px; font-weight: 500; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+
+    .spatial-footer { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .pull-pill {
+      padding: 8px 18px; border-radius: 999px; background: rgba(15,23,42,0.48);
+      border: 1px solid rgba(255,255,255,0.24); backdrop-filter: blur(14px);
+      font-size: 13px; color: #f1f5f9; cursor: pointer;
+    }
+    .dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .dot-b { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,0.34); cursor: pointer; transition: all 0.25s; }
+    .dot-b.on { width: 22px; background: var(--halo-color); box-shadow: 0 0 10px var(--halo-glow); }
+
+    .sheet-layer {
+      position: absolute; inset: 0; z-index: 25; display: flex; align-items: flex-end; justify-content: center;
+      padding: 34px 28px 20px; pointer-events: none; opacity: 0; transition: opacity 0.32s ease;
+    }
+    .desktop-viewport.sheet-open .sheet-layer { pointer-events: auto; opacity: 1; }
+    .sheet-glass {
+      width: min(1160px, 100%); height: 100%; border-radius: 26px;
+      background: rgba(12,18,32,0.78); border: 1.5px solid rgba(255,255,255,0.24);
+      backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+      box-shadow: 0 26px 70px rgba(0,0,0,0.62), 0 0 36px var(--halo-outer);
+      display: flex; flex-direction: column; overflow: hidden;
+      transform: translateY(64px) scale(0.95); transition: transform 0.45s cubic-bezier(0.22,1,0.36,1); user-select: text;
+    }
+    .desktop-viewport.sheet-open .sheet-glass { transform: translateY(0) scale(1); }
+    .sheet-bar { padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); flex-shrink: 0; }
+    .sheet-body { flex: 1; overflow-y: auto; padding: 20px 24px 28px; scroll-behavior: smooth; }
+
+    .g-details { margin-bottom: 12px; }
+    .g-details > summary { cursor: pointer; list-style: none; padding: 11px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); color: #cbd5e1; }
+    .g-details > summary::-webkit-details-marker { display: none; }
+    .g-details > summary::before { content: "▸ "; color: #7dd3fc; }
+    .g-details[open] > summary::before { content: "▾ "; }
+    .g-card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+    .g-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .g-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.22); color: #f1f5f9; text-decoration: none; cursor: pointer; }
+    .g-chip:hover { background: rgba(255,255,255,0.22); }
+    .g-chip.on { background: rgba(59,130,246,0.45); border-color: #93c5fd; }
+    .g-btn { padding: 7px 14px; border-radius: 10px; border: none; font-size: 12.5px; font-weight: 600; color: #fff; background: #2563eb; cursor: pointer; text-decoration: none; display: inline-block; }
+    .g-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .g-btn.emerald { background: #059669; }
+    .g-btn.pink { background: #db2777; }
+    .g-btn.amber { background: #d97706; }
+    .g-btn.red { background: #dc2626; }
+    .g-btn.ghost { background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.22); }
+    .g-input, .g-textarea, .g-select { width: 100%; padding: 9px 11px; border-radius: 10px; background: rgba(15,23,42,0.65); border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 13px; font-family: inherit; }
+    .g-textarea { min-height: 80px; resize: vertical; line-height: 1.5; }
+    .g-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(16,185,129,0.25); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.42); }
+    .g-badge.blue { background: rgba(56,189,248,0.24); color: #7dd3fc; border-color: rgba(56,189,248,0.45); }
+    .g-badge.red { background: rgba(239,68,68,0.22); color: #fca5a5; border-color: rgba(239,68,68,0.45); }
+    .g-badge.amber { background: rgba(245,158,11,0.22); color: #fcd34d; border-color: rgba(245,158,11,0.45); }
+    .g-badge.violet { background: rgba(139,92,246,0.24); color: #c4b5fd; border-color: rgba(139,92,246,0.45); }
+    .muted { font-size: 12.5px; color: rgba(203,213,225,0.84); line-height: 1.6; }
+    .sec-title { font-size: 13px; font-weight: 700; color: #e2e8f0; margin: 10px 0 4px; }
+    .kv { font-size: 12.5px; line-height: 1.7; color: #e2e8f0; }
+    .kv b { color: #93c5fd; }
+    .tex-inline .katex { font-size: 1.04em; color: #e0f2fe; }
+    .tex-block { display: block; overflow-x: auto; max-width: 100%; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(15,23,42,0.45); border: 1px solid rgba(125,211,252,0.22); }
+    .tex-block .katex { color: #e0f2fe; font-size: 1.06em; }
+    .linkline { font-size: 12.5px; line-height: 1.85; word-break: break-all; }
+    .linkline a { color: #7dd3fc; text-decoration: none; }
+    .linkline a:hover { text-decoration: underline; }
+
+    .tok-wrap { height: 100%; display: flex; flex-direction: column; }
+    .tok-feed { flex: 1; overflow-y: scroll; scroll-snap-type: y mandatory; border-radius: 16px; }
+    .tok-slide {
+      scroll-snap-align: start; min-height: 100%; padding: 20px 24px; position: relative;
+      display: flex; flex-direction: column; justify-content: center;
+      background: linear-gradient(165deg, rgba(30,41,59,0.74), rgba(15,23,42,0.88));
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; margin-bottom: 10px;
+    }
+    .tok-heart { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0); font-size: 86px; pointer-events: none; opacity: 0; transition: transform 0.35s ease, opacity 0.35s ease; }
+    .tok-heart.pop { transform: translate(-50%,-50%) scale(1.25); opacity: 1; }
+    .tok-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+
+    .swipe-stage { position: relative; min-height: 440px; padding: 6px 0; display: flex; align-items: center; justify-content: center; perspective: 1200px; }
+    .swipe-card {
+      position: relative; width: min(520px, 92%); min-height: 380px; border-radius: 20px; padding: 20px;
+      background: linear-gradient(160deg, rgba(30,41,59,0.92), rgba(15,23,42,0.95));
+      border: 1.5px solid rgba(255,255,255,0.2); box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+      cursor: grab; touch-action: none; transition: transform 0.32s cubic-bezier(0.22,1,0.36,1), opacity 0.3s ease;
+    }
+    .swipe-card.dragging { transition: none; cursor: grabbing; }
+    .swipe-stamp { position: absolute; top: 18px; padding: 4px 12px; border-radius: 8px; font-weight: 800; font-size: 18px; opacity: 0; transition: opacity 0.15s ease; }
+    .swipe-stamp.like { left: 18px; color: #34d399; border: 2px solid #34d399; transform: rotate(-12deg); }
+    .swipe-stamp.nope { right: 18px; color: #f87171; border: 2px solid #f87171; transform: rotate(12deg); }
+
+    .galaxy-box { position: relative; width: 100%; height: 500px; border-radius: 16px; overflow: hidden; background: radial-gradient(circle at 50% 50%, #0b1224 0%, #020617 100%); border: 1px solid rgba(255,255,255,0.14); }
+    .galaxy-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    .galaxy-tip { position: absolute; pointer-events: none; background: rgba(15,23,42,0.94); border: 1px solid rgba(255,255,255,0.22); border-radius: 10px; padding: 6px 10px; font-size: 12px; max-width: 280px; display: none; }
+
+    .adp-wp-thumb { width: 96px; height: 58px; border-radius: 10px; object-fit: cover; border: 1px solid rgba(148,163,184,0.35); }
+    .login-mask { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; background: rgba(4,8,16,0.72); backdrop-filter: blur(22px); padding: 20px; }
+    .login-mask.on { display: flex; }
+    .login-glass { width: min(380px, 100%); border-radius: 26px; padding: 26px 22px 22px; text-align: center; background: rgba(15,23,42,0.82); border: 1.5px solid rgba(255,255,255,0.24); box-shadow: 0 26px 70px rgba(0,0,0,0.62); }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.95); border: 1px solid var(--halo-color); color: #fff; padding: 9px 18px; border-radius: 999px; font-size: 13px; backdrop-filter: blur(14px); z-index: 99; display: none; max-width: 86vw; text-align: center; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -2px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+<link rel="stylesheet" href="/assets/mascot.css" />
+<style>
+/* ADP_CRISP: 文字与卡片保持锐利（背景模糊不影响内容层） */
+body, .spatial-layer, .g-card, .panel, .tile, h1, h2, h3, h4, p, span, button, input, select {
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+.spatial-layer { filter: none !important; }
+</style>
+</head>
+<body>
+  <div class="desktop-viewport" id="appViewport">
+    <div class="wp-bg" id="wpBg"></div>
+    <canvas class="wp-fx-canvas" id="wpFxCanvas"></canvas>
+    <div class="wp-scrim" id="wpScrim"></div>
+    <div class="wp-vignette"></div>
+
+    <div class="spatial-layer">
+      <div class="hud-header">
+        <div>
+          <div class="g-row"><img class="adp-brand-icon" src="/assets/logo_transparent.png" alt="ArxivDigest-Pro" /><div class="clock-big" id="hudClock">08 : 00</div></div>
+          <div class="clock-sub">
+            <span id="hudDate">Dec 8</span>
+            <span id="hudBattery">🔋 跨网联动 · 电脑端</span>
+            <span id="hudFeedStat" style="color:#7dd3fc;">论文流加载中…</span>
+          </div>
+        </div>
+        <div class="hud-right-tools">
+          <span id="adpModeChips" style="display:inline-flex;gap:6px;">
+            <button class="hud-glass-btn" data-mode="standard">AI 版</button>
+            <button class="hud-glass-btn" data-mode="math">数学版</button>
+          </span>
+          <button class="hud-glass-btn" id="btnRefreshFeed">🔄 刷新论文流</button>
+          <button class="hud-glass-btn" id="btnLikedTop">♥ 收藏 / 待精读</button>
+          <button class="hud-glass-btn" id="btnSettings">⚙ 后台设置</button>
+        </div>
+      </div>
+
+      <div class="pc-wp-strip" id="pcWpStrip">
+        <span class="pc-wp-label">动态壁纸 (6 套)：</span>
+        <button class="g-chip on" data-pc-wp="forest">🌲 森林木屋</button>
+        <button class="g-chip" data-pc-wp="cyber">🌧 赛博雨夜</button>
+        <button class="g-chip" data-pc-wp="chimes">✨ 星空风铃</button>
+        <button class="g-chip" data-pc-wp="sakura">🌸 暮色樱花</button>
+        <button class="g-chip" data-pc-wp="maple">🍁 雨夜红枫</button>
+        <button class="g-chip" data-pc-wp="ice">🧊 冰块浮云</button>
+      </div>
+
+      <div class="carousel-stage" id="carouselStage">
+        <div class="carousel-rig" id="carouselRig"></div>
+      </div>
+
+      <div class="spatial-footer">
+        <div class="pull-pill" id="pullUpBtn">↑ 点击居中卡片或按 Enter 展开「<span id="activeName">抖音模式</span>」</div>
+        <div class="dots" id="dotsRow"></div>
+      </div>
+    </div>
+
+    <div class="sheet-layer" id="sheetLayer">
+      <div class="sheet-glass">
+        <div class="sheet-bar">
+          <div class="g-row">
+            <span id="sheetIcon" style="font-size:19px;">🎵</span>
+            <div>
+              <div style="font-weight:600;font-size:15.5px;" id="sheetTitle">抖音模式</div>
+              <div class="muted" id="sheetSub" style="font-size:11.5px;">电脑端空间玻璃工作台</div>
+            </div>
+          </div>
+          <div class="g-row">
+            <button class="hud-glass-btn" id="btnPrevMod">←</button>
+            <button class="hud-glass-btn" id="btnNextMod">→</button>
+            <button class="hud-glass-btn on" id="btnCloseSheet">↓ 收起 (Esc)</button>
+          </div>
+        </div>
+        <div class="sheet-body" id="sheetBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-mask" id="loginMask">
+    <div class="login-glass">
+      <div style="font-size:34px;">🔐</div>
+      <div style="font-size:17px;font-weight:600;margin-top:6px;">登录 ArxivDigest-Pro</div>
+      <div class="muted" style="margin-top:4px;">请输入电脑端配置的邮箱与访问口令</div>
+      <input class="g-input" id="loginEmail" placeholder="邮箱（未配置可留空）" style="margin-top:14px;" autocomplete="username" />
+      <input class="g-input" id="loginPass" type="password" placeholder="访问口令" style="margin-top:10px;" autocomplete="current-password" />
+      <button class="g-btn" id="btnLogin" style="width:100%;margin-top:14px;padding:10px;">登录</button>
+      <div class="muted" id="loginErr" style="margin-top:10px;color:#fca5a5;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DESKTOP_WALLPAPERS = {
+      forest: { url: "/assets/wp_pc_forest.jpg", name: "森林木屋", theme: "", fx: "fireflies" },
+      cyber:  { url: "/assets/wp_pc_cyber.jpg",  name: "赛博雨夜", theme: "theme-cyber", fx: "rain" },
+      chimes: { url: "/assets/wp_mob_chimes.jpg", name: "星空风铃", theme: "theme-chimes", fx: "stars" },
+      sakura: { url: "/assets/wp_mob_sakura.jpg", name: "暮色樱花", theme: "theme-sakura", fx: "sakura" },
+      maple:  { url: "/assets/wp_mob_maple.jpg",  name: "雨夜红枫", theme: "theme-maple", fx: "maple" },
+      ice:    { url: "/assets/wp_mob_ice.jpg",    name: "冰块浮云", theme: "theme-ice", fx: "aurora" }
+    };
+    const WP_STORAGE_KEY = "adp_desktop_wp";
+    const CUSTOM_WP_KEY = "adp_desktop_custom_wp";
+    const CUSTOM_WP_DIM_KEY = "adp_desktop_custom_wp_dim";
+
+    const MODULES = [
+      { key: "tok",      name: "抖音模式",     sub: "竖屏无限刷 · 双击赞", icon: "🎵", orb: "rings" },
+      { key: "swipe",    name: "探探模式",     sub: "右滑入 24h 待精读",  icon: "💘", orb: "lotus" },
+      { key: "cards",    name: "卡片速刷",     sub: "精准搜索 · 无限翻页", icon: "🃏", orb: "assistant" },
+      { key: "galaxy",   name: "星河模式",     sub: "Paperscape 论文宇宙", icon: "🌌", orb: "mesh" },
+      { key: "game",     name: "摸鱼小游戏",   sub: "arXiv vs snarXiv",   icon: "🎲", orb: "music" },
+      { key: "digest",   name: "精读日报",     sub: "反拼接精选 · 被拒日志", icon: "📰", orb: "pages" },
+      { key: "poster",   name: "学术海报",     sub: "三栏 PDF 一键下载",   icon: "🖼️", orb: "pages" },
+      { key: "video",    name: "解说视频",     sub: "自采素材 · ffmpeg剪辑", icon: "🎬", orb: "rings" },
+      { key: "email",    name: "邮箱推送",     sub: "SMTP · 本机收件箱",   icon: "✉️", orb: "assistant" },
+      { key: "notes",    name: "实时笔记",     sub: "手机电脑双向同步",    icon: "📝", orb: "assistant" },
+      { key: "comments", name: "评论区",       sub: "本机专属 · 云端共享", icon: "💬", orb: "music" },
+      { key: "buzz",     name: "全网热榜",     sub: "HF Daily · Emergent", icon: "🔥", orb: "lotus" },
+      { key: "idea",     name: "新点子查重",   sub: "arXiv + S2 语义查重", icon: "🔎", orb: "mesh" },
+      { key: "liked",    name: "收藏 / 待精读", sub: "24h 清单 + 永久收藏", icon: "❤️", orb: "lotus" },
+      { key: "connect",  name: "跨网连手机",   sub: "公网隧道 · 扫码即用", icon: "📱", orb: "mesh" }
+    ];
+
+    const state = {
+      pcWp: localStorage.getItem(WP_STORAGE_KEY) || "forest",
+      customWp: localStorage.getItem(CUSTOM_WP_KEY) || "",
+      customWpDim: parseInt(localStorage.getItem(CUSTOM_WP_DIM_KEY) || "58", 10),
+      activeIdx: 0,
+      sheetOpen: false,
+      sheetKey: null,
+      prevSheetKey: "cards",
+      detailId: null,
+      isLiveBackend: false,
+      isLocalAdmin: true,
+      mode: "standard",
+      feed: [],
+      feedPage: 0,
+      feedHasMore: true,
+      feedLoading: false,
+      cardsFeed: [],
+      cardsQuery: "",
+      cardsPage: 0,
+      cardsHasMore: true,
+      cardsLoading: false,
+      cardsReqSeq: 0,
+      paperIdx: 0,
+      readingList: [],
+      favorites: [],
+      notes: {},
+      noteDrafts: {},
+      activeNoteFlush: null,
+      buzzItems: [],
+      buzzNotice: "",
+      buzzSources: null,
+      buzzLoading: false,
+      ideaInput: "",
+      ideaData: null,
+      gameScore: { right: 0, wrong: 0 },
+      galaxy: null,
+      galaxyAbort: null,
+      vidCfg: { style: "cyber_dark", narrative: "core_60s", aspect: "9:16", focus: "innovation_vs_stitch", speed: 1.5, voice_over: false, customPrompt: "开头用反问句抓眼球，重点突出实质改动与是否 solid。" },
+      emailStatus: null,
+      categories: "", interestDir: "", reviewRules: "", passThreshold: 3.0, topK: 10, pushTime: "08:00",
+      stage1Model: "gpt-4o-mini", stage2Model: "gpt-4o",
+      hasApiKey: false, apiKeyMasked: "", apiBaseUrl: "https://api.openai.com/v1",
+      email: "", smtpHost: "smtp.gmail.com", smtpPort: "465", smtpUser: "", hasSmtpPass: false,
+      digestDates: [], digestDate: "", showRejected: false,
+      commentTab: "local", cmTopic: "", cmPage: 1, cmPaperId: null, cmPaperTitle: "", cmSort: "new",
+      syncVersion: 0
+    };
+
+    // ------------------------------------------------------------------ helpers
+    function toast(msg, ms) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms || 3000);
+    }
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function safeTruncateRaw(text, maxLen) {
+      const raw = String(text == null ? "" : text);
+      if (raw.length <= maxLen) return raw;
+      let cut = raw.slice(0, maxLen);
+      // Avoid cutting inside an open $...$ or $$...$$ delimiter
+      const singles = (cut.match(/(?<!\\)\$/g) || []).length;
+      if (singles % 2 === 1) {
+        const lastDollar = cut.lastIndexOf("$");
+        if (lastDollar > maxLen * 0.4) cut = cut.slice(0, lastDollar);
+      }
+      return cut.trimEnd() + "…";
+    }
+    function renderMathExpr(expr, displayMode) {
+      const cleaned = String(expr == null ? "" : expr).trim();
+      if (!cleaned) return "";
+      if (window.katex && typeof window.katex.renderToString === "function") {
+        try {
+          const rendered = window.katex.renderToString(cleaned, {
+            displayMode: Boolean(displayMode), throwOnError: false, strict: false, trust: false
+          });
+          return displayMode ? '<span class="tex-block">' + rendered + "</span>" : '<span class="tex-inline">' + rendered + "</span>";
+        } catch (err) {}
+      }
+      return displayMode ? '<div class="tex-block">' + esc(cleaned) + "</div>" : "<span>" + esc(cleaned) + "</span>";
+    }
+    function renderLatex(text) {
+      const raw = String(text == null ? "" : text);
+      const parts = raw.split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)[^$\n]+?(?<!\s)\$)/g);
+      return parts.map(seg => {
+        if (!seg) return "";
+        if (seg.startsWith("$$") && seg.endsWith("$$") && seg.length > 4) return renderMathExpr(seg.slice(2, -2), true);
+        if (seg.startsWith("\\[") && seg.endsWith("\\]") && seg.length > 4) return renderMathExpr(seg.slice(2, -2), true);
+        if (seg.startsWith("\\(") && seg.endsWith("\\)") && seg.length > 4) return renderMathExpr(seg.slice(2, -2), false);
+        if (seg.startsWith("$") && seg.endsWith("$") && seg.length > 2) return renderMathExpr(seg.slice(1, -1), false);
+        return esc(seg);
+      }).join("");
+    }
+    function fmtScore(v) { const n = Number(v); return Number.isFinite(n) ? n.toFixed(1) : "—"; }
+    function yesNo(v) { return v === true ? "是" : (v === false ? "否" : "未评估"); }
+
+    function showLogin(msg) {
+      const m = document.getElementById("loginMask");
+      if (!m) return;
+      if (msg) document.getElementById("loginErr").textContent = msg;
+      m.classList.add("on");
+    }
+    function hideLogin() { const m = document.getElementById("loginMask"); if (m) m.classList.remove("on"); }
+    async function _check(r, d) {
+      if (r.status === 401) { showLogin((d && d.detail) || "请登录"); throw new Error("需要登录"); }
+      if (!r.ok) throw new Error((d && d.detail) || ("请求失败 " + r.status));
+    }
+    async function apiGet(url) {
+      const r = await fetch(url, { cache: "no-store" });
+      let d = null; try { d = await r.json(); } catch (e) {}
+      await _check(r, d); return d;
+    }
+    async function apiPost(url, body) {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+      let d = null; try { d = await r.json(); } catch (e) {}
+      await _check(r, d); return d;
+    }
+    async function apiDelete(url) {
+      const r = await fetch(url, { method: "DELETE" });
+      let d = null; try { d = await r.json(); } catch (e) {}
+      await _check(r, d); return d;
+    }
+
+    document.getElementById("btnLogin").addEventListener("click", async () => {
+      const btn = document.getElementById("btnLogin"); btn.disabled = true;
+      try {
+        await apiPost("/api/login", { email: document.getElementById("loginEmail").value.trim(), password: document.getElementById("loginPass").value.trim() });
+        hideLogin(); location.reload();
+      } catch (e) { document.getElementById("loginErr").textContent = e.message === "需要登录" ? "邮箱或访问口令不正确" : e.message; }
+      finally { btn.disabled = false; }
+    });
+    document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("btnLogin").click(); });
+
+    // ------------------------------------------------------------------ paper model & feed
+    function mapPaper(x) {
+      const res = x.resources || {};
+      const pid = x.paper_id || x.id || "";
+      const ud = x.user_data || {};
+      if (ud.note && state.noteDrafts[pid] === undefined) state.notes[pid] = ud.note;
+      return {
+        id: pid, raw: x, source: (x.source || "arxiv").toUpperCase(),
+        score: x.final_score != null ? Number(x.final_score) : null, reviewed: !!x.reviewed,
+        title: x.title || "", title_zh: x.title_zh || "", authors: x.authors || "",
+        abstract: x.abstract || "", abstract_zh: x.abstract_zh || "", summary: x.summary || "",
+        published: x.published || "", subjects: x.subjects || "", upvotes: x.upvotes || 0,
+        main_page: x.main_page || (pid ? "https://arxiv.org/abs/" + pid : ""),
+        pdf: res.pdf_url || x.pdf || (pid ? "https://arxiv.org/pdf/" + pid + ".pdf" : ""),
+        html_url: x.html_url || "",
+        code_urls: res.code_urls || [], weight_urls: res.weight_urls || [], project_urls: res.project_urls || [],
+        verdict: x.substantive_change_verdict || "", core_idea: x.core_idea || "",
+        proof_summary: x.proof_summary || "", proof_highlights: x.proof_highlights || [],
+        modules: x.method_modules || [], innovation_core_points: x.innovation_core_points || [],
+        is_solid: x.is_solid, solidity_note: x.solidity_note || "",
+        is_engineering_stitching: x.is_engineering_stitching, stitching_note: x.stitching_note || "",
+        scoring_rubric: x.scoring_rubric || "", score_breakdown: x.score_breakdown || {},
+        ecosystem: x.ecosystem_links || {}
+      };
+    }
+    function getPaper() {
+      if (!state.feed.length) return null;
+      return state.feed[((state.paperIdx % state.feed.length) + state.feed.length) % state.feed.length];
+    }
+    function findPaper(id) {
+      return state.feed.find(p => p.id === id) || state.cardsFeed.find(p => p.id === id) || null;
+    }
+
+    async function loadFeedPage(reset, force) {
+      if (state.feedLoading) return;
+      if (!reset && !state.feedHasMore) return;
+      state.feedLoading = true; updateFeedStat();
+      try {
+        if (reset) { state.feedPage = 0; state.feedHasMore = true; }
+        const d = await apiGet(`/api/feed?page=${state.feedPage}&page_size=40&force=${force ? "true" : "false"}`);
+        const items = (d.items || []).map(mapPaper);
+        if (reset) state.feed = items;
+        else {
+          const seen = new Set(state.feed.map(p => p.id));
+          for (const it of items) if (!seen.has(it.id)) state.feed.push(it);
+        }
+        state.feedPage += 1;
+        state.feedHasMore = !!d.has_more;
+        if (!state.cardsQuery) {
+          state.cardsFeed = state.feed.slice();
+          state.cardsPage = state.feedPage;
+          state.cardsHasMore = state.feedHasMore;
+        }
+      } catch (e) {
+        if (reset) state.feed = [];
+        toast("论文流加载失败：" + e.message, 3600);
+      } finally { state.feedLoading = false; updateFeedStat(); }
+    }
+
+    async function loadCardsPage(reset, force) {
+      if (!state.cardsQuery) {
+        await loadFeedPage(reset, force);
+        return;
+      }
+      if (state.cardsLoading && !reset) return;
+      if (!reset && !state.cardsHasMore) return;
+      state.cardsLoading = true;
+      const mySeq = ++state.cardsReqSeq;
+      try {
+        if (reset) { state.cardsPage = 0; state.cardsHasMore = true; }
+        const d = await apiGet(`/api/feed?page=${state.cardsPage}&page_size=40&q=${encodeURIComponent(state.cardsQuery)}&force=${force ? "true" : "false"}`);
+        if (mySeq !== state.cardsReqSeq) return;
+        const items = (d.items || []).map(mapPaper);
+        if (reset) state.cardsFeed = items;
+        else {
+          const seen = new Set(state.cardsFeed.map(p => p.id));
+          for (const it of items) if (!seen.has(it.id)) state.cardsFeed.push(it);
+        }
+        state.cardsPage += 1;
+        state.cardsHasMore = !!d.has_more;
+      } catch (e) {
+        if (mySeq === state.cardsReqSeq) toast("搜索失败：" + e.message, 3600);
+      } finally { if (mySeq === state.cardsReqSeq) state.cardsLoading = false; }
+    }
+
+    function updateFeedStat() {
+      const el = document.getElementById("hudFeedStat");
+      if (!el) return;
+      el.innerHTML = state.feedLoading
+        ? '<span class="spinner"></span> 论文流加载中…'
+        : `论文流 ${state.feed.length} 篇${state.feedHasMore ? " · 无限翻页就绪" : " · 已到底"}`;
+    }
+
+    // ------------------------------------------------------------------ clock & 6 dynamic wallpapers
+    function tickClock() {
+      const d = new Date();
+      document.getElementById("hudClock").textContent = `${String(d.getHours()).padStart(2,"0")} : ${String(d.getMinutes()).padStart(2,"0")}`;
+      const ms = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      document.getElementById("hudDate").textContent = `${ms[d.getMonth()]} ${d.getDate()}`;
+    }
+    tickClock(); setInterval(tickClock, 15000);
+
+    function applyDesktopWallpaper(wpKey, useCustomOverride) {
+      const key = DESKTOP_WALLPAPERS[wpKey] ? wpKey : "forest";
+      state.pcWp = key;
+      localStorage.setItem(WP_STORAGE_KEY, key);
+      const spec = DESKTOP_WALLPAPERS[key];
+      document.body.classList.remove("theme-cyber", "theme-chimes", "theme-sakura", "theme-maple", "theme-ice");
+      if (spec.theme) document.body.classList.add(spec.theme);
+
+      const bg = document.getElementById("wpBg");
+      const scrim = document.getElementById("wpScrim");
+      const showCustom = Boolean(useCustomOverride && state.customWp);
+      if (showCustom) {
+        bg.style.backgroundImage = `url("${state.customWp}")`;
+        document.body.classList.add("has-custom-wp");
+        const a = Math.min(92, Math.max(15, state.customWpDim)) / 100;
+        scrim.style.background = `linear-gradient(180deg, rgba(4,8,16,${a}) 0%, rgba(4,8,16,${Math.min(a + 0.08, 0.95)}) 65%, rgba(4,8,16,${Math.min(a + 0.16, 0.97)}) 100%)`;
+      } else {
+        document.body.classList.remove("has-custom-wp");
+        bg.style.backgroundImage = `url("${spec.url}")`;
+      }
+      document.querySelectorAll("#pcWpStrip [data-pc-wp]").forEach(b => {
+        b.classList.toggle("on", !showCustom && b.dataset.pcWp === key);
+      });
+    }
+
+    document.querySelectorAll("#pcWpStrip [data-pc-wp]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyDesktopWallpaper(btn.dataset.pcWp, false);
+        toast(`已切换动态壁纸：${DESKTOP_WALLPAPERS[btn.dataset.pcWp].name}`);
+      });
+    });
+
+    // ------------------------------------------------------------------ orbs + ambient fx
+    const orbItems = [];
+    function drawOrb(ctx, w, h, kind, t, isCenter) {
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2, R = w * 0.36;
+      const s = isCenter ? 1 + Math.sin(t * 2.1) * 0.035 : 0.92;
+      if (kind === "assistant") {
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * s, 0, Math.PI * 2); ctx.clip();
+        const base = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R * 1.1);
+        base.addColorStop(0, "rgba(191,219,254,0.45)"); base.addColorStop(0.55, "rgba(59,130,246,0.35)"); base.addColorStop(1, "rgba(15,23,42,0.65)");
+        ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+        const petals = [
+          { c1:"#34d399", c2:"#059669", ang:t*0.75, rx:0.78, ry:0.46, ox:-0.18, oy:0.08 },
+          { c1:"#60a5fa", c2:"#2563eb", ang:-t*0.6+1.2, rx:0.82, ry:0.42, ox:0.16, oy:-0.1 },
+          { c1:"#fb923c", c2:"#f43f5e", ang:t*0.55+2.5, rx:0.68, ry:0.36, ox:0.12, oy:0.22 }
+        ];
+        for (const p of petals) {
+          ctx.save(); ctx.translate(cx + p.ox * R, cy + p.oy * R); ctx.rotate(p.ang);
+          const g = ctx.createLinearGradient(-R, -R*0.5, R, R*0.5); g.addColorStop(0, p.c1); g.addColorStop(1, p.c2);
+          ctx.fillStyle = g; ctx.globalAlpha = 0.82;
+          ctx.beginPath(); ctx.ellipse(0, 0, R*p.rx*s, R*p.ry*s, 0, 0, Math.PI*2); ctx.fill(); ctx.restore();
+        }
+        ctx.restore();
+        ctx.strokeStyle = "rgba(255,255,255,0.72)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, R*s, 0, Math.PI*2); ctx.stroke();
+      } else if (kind === "music" || kind === "mesh") {
+        const N = kind === "mesh" ? 48 : 130;
+        const pts = [];
+        for (let i = 0; i < N; i++) {
+          const phi = Math.acos(1 - 2 * (i + 0.5) / N);
+          const theta = Math.PI * (1 + Math.sqrt(5)) * i + t * (isCenter ? 0.65 : 0.25);
+          const rad = R * s * (1 + 0.08 * Math.sin(phi * 5 + t * 2.6));
+          pts.push({ x: cx + rad * Math.sin(phi) * Math.cos(theta), y: cy + rad * Math.cos(phi), z: rad * Math.sin(phi) * Math.sin(theta), a: (rad * Math.sin(phi) * Math.sin(theta) + rad) / (2 * rad), i });
+        }
+        pts.sort((a, b) => a.z - b.z);
+        if (kind === "mesh") {
+          ctx.strokeStyle = "rgba(147,197,253,0.35)"; ctx.lineWidth = 1.1;
+          for (let i = 0; i < pts.length; i += 2) { const q = pts[(i + 7) % pts.length]; ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+        }
+        const cols = ["#38bdf8", "#34d399", "#818cf8", "#2dd4bf"];
+        for (const p of pts) { ctx.fillStyle = cols[p.i % cols.length]; ctx.globalAlpha = 0.25 + p.a * 0.75; ctx.beginPath(); ctx.arc(p.x, p.y, (kind === "mesh" ? 3 : 2.1) * (0.65 + p.a * 0.5), 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalAlpha = 1;
+      } else if (kind === "lotus") {
+        for (let k = 0; k < 8; k++) {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate((k * Math.PI) / 4 + Math.sin(t + k) * 0.06);
+          const g = ctx.createLinearGradient(0, 0, 0, -R * 1.05);
+          g.addColorStop(0, "rgba(244,114,182,0.85)"); g.addColorStop(0.55, "rgba(96,165,250,0.72)"); g.addColorStop(1, "rgba(255,255,255,0.9)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(R*0.34, -R*0.5, 0, -R*1.02*s); ctx.quadraticCurveTo(-R*0.34, -R*0.5, 0, 0); ctx.fill(); ctx.restore();
+        }
+      } else if (kind === "rings") {
+        for (let k = 0; k < 3; k++) {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * (0.65 + k * 0.25) + k * 1.05);
+          ctx.strokeStyle = ["#f472b6", "#38bdf8", "#c084fc"][k]; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 0, R*s, R*(0.38+k*0.16)*s, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        }
+      } else {
+        for (let k = -1; k <= 1; k++) {
+          ctx.save(); ctx.translate(cx + k * 18, cy + Math.sin(t * 2 + k) * 5); ctx.rotate(k * 0.14);
+          ctx.fillStyle = ["rgba(56,189,248,0.42)", "rgba(129,140,248,0.52)", "rgba(16,185,129,0.45)"][k + 1];
+          ctx.strokeStyle = "rgba(255,255,255,0.72)"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(-R*0.55, -R*0.72, R*1.1, R*1.44, 12); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+      }
+    }
+
+    const fxCanvas = document.getElementById("wpFxCanvas");
+    const fxDrops = Array.from({ length: 72 }, () => ({ x: Math.random(), y: Math.random(), v: 0.003 + Math.random() * 0.011, len: 14 + Math.random() * 24, s: 1.5 + Math.random() * 2.8, ph: Math.random() * 6.28 }));
+    let parallaxX = 0, parallaxY = 0, targetPX = 0, targetPY = 0;
+    function drawAmbientFx(t) {
+      const rect = fxCanvas.getBoundingClientRect();
+      if (fxCanvas.width !== Math.round(rect.width) || fxCanvas.height !== Math.round(rect.height)) {
+        fxCanvas.width = Math.max(1, Math.round(rect.width)); fxCanvas.height = Math.max(1, Math.round(rect.height));
+      }
+      const ctx = fxCanvas.getContext("2d");
+      const w = fxCanvas.width, h = fxCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const fxType = (DESKTOP_WALLPAPERS[state.pcWp] || DESKTOP_WALLPAPERS.forest).fx;
+      if (fxType === "rain") {
+        ctx.strokeStyle = "rgba(165,243,252,0.32)"; ctx.lineWidth = 1.15;
+        for (const d of fxDrops) {
+          d.y = (d.y + d.v * 1.8) % 1; const x = d.x * w, y = d.y * h;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + d.len); ctx.stroke();
+        }
+      } else if (fxType === "sakura" || fxType === "maple") {
+        const col = fxType === "sakura" ? "rgba(251,182,206,0.58)" : "rgba(251,146,60,0.58)";
+        for (const d of fxDrops.slice(0, 36)) {
+          d.y = (d.y + d.v * 0.32) % 1;
+          const x = ((d.x + Math.sin(t * 0.8 + d.ph) * 0.03 + 1) % 1) * w, y = d.y * h;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(t + d.ph); ctx.fillStyle = col;
+          ctx.beginPath(); ctx.ellipse(0, 0, d.s * 1.6, d.s * 0.85, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+      } else if (fxType === "stars") {
+        for (const d of fxDrops.slice(0, 48)) {
+          const alpha = 0.25 + 0.65 * Math.abs(Math.sin(t * 1.4 + d.ph));
+          ctx.fillStyle = `rgba(224,231,255,${alpha.toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(d.x * w, d.y * h, d.s * 0.85, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (fxType === "aurora") {
+        const g = ctx.createLinearGradient(0, 0, w, h * 0.55);
+        g.addColorStop(0, "rgba(56,189,248,0.12)"); g.addColorStop(0.5, "rgba(125,211,252,0.18)"); g.addColorStop(1, "rgba(167,139,250,0.10)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        for (let x = 0; x <= w; x += 60) ctx.lineTo(x, h * 0.26 + Math.sin(x * 0.004 + t * 0.7) * 38);
+        ctx.lineTo(w, 0); ctx.closePath(); ctx.fill();
+        for (const d of fxDrops.slice(0, 28)) {
+          d.y = (d.y - d.v * 0.16 + 1) % 1;
+          ctx.fillStyle = "rgba(186,230,253,0.45)";
+          ctx.beginPath(); ctx.arc(d.x * w, d.y * h, d.s * 0.8, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        for (const d of fxDrops.slice(0, 32)) {
+          d.y = (d.y - d.v * 0.18 + 1) % 1;
+          const x = ((d.x + Math.sin(t * 0.6 + d.ph) * 0.025 + 1) % 1) * w, y = d.y * h;
+          ctx.fillStyle = "rgba(254,240,138,0.42)";
+          ctx.beginPath(); ctx.arc(x, y, d.s * 0.85, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      parallaxX += (targetPX - parallaxX) * 0.06; parallaxY += (targetPY - parallaxY) * 0.06;
+      document.getElementById("wpBg").style.transform = `scale(1.05) translate3d(${parallaxX.toFixed(2)}px, ${parallaxY.toFixed(2)}px, 0)`;
+    }
+    window.addEventListener("pointermove", e => {
+      targetPX = (0.5 - e.clientX / window.innerWidth) * 16;
+      targetPY = (0.5 - e.clientY / window.innerHeight) * 12;
+    }, { passive: true });
+
+    // ------------------------------------------------------------------ carousel
+    function initCarousel() {
+      const rig = document.getElementById("carouselRig"), dots = document.getElementById("dotsRow");
+      rig.innerHTML = ""; dots.innerHTML = ""; orbItems.length = 0;
+      MODULES.forEach((mod, idx) => {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.innerHTML = `<div class="tile-top"><span class="tile-ico">${mod.icon}</span><span>${mod.name}</span></div>
+          <div class="tile-orb-box"><canvas class="tile-orb-canvas" width="300" height="300"></canvas></div>
+          <div class="tile-bottom"><div class="tile-sub">${mod.sub}</div></div>`;
+        tile.addEventListener("click", () => { if (state.activeIdx === idx) openSheet(mod.key); else { state.activeIdx = idx; layoutCarousel(); } });
+        rig.appendChild(tile);
+        orbItems.push({ canvas: tile.querySelector("canvas"), mod, idx });
+        const b = document.createElement("div"); b.className = "dot-b";
+        b.addEventListener("click", () => { state.activeIdx = idx; layoutCarousel(); });
+        dots.appendChild(b);
+      });
+      layoutCarousel();
+    }
+    function layoutCarousel() {
+      const tiles = document.querySelectorAll(".tile"), dots = document.querySelectorAll(".dot-b"), n = MODULES.length, spread = 248;
+      tiles.forEach((tile, i) => {
+        let d = i - state.activeIdx; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+        const absD = Math.abs(d), isCenter = d === 0;
+        tile.classList.toggle("is-center", isCenter); tile.classList.toggle("is-mid", absD === 1); tile.classList.toggle("is-far", absD >= 2);
+        if (absD > 3) { tile.style.opacity = "0"; tile.style.pointerEvents = "none"; tile.style.transform = `translateX(${d*spread}px) translateZ(-340px) scale(0.62)`; }
+        else {
+          tile.style.opacity = isCenter ? "1" : (absD === 1 ? "0.84" : absD === 2 ? "0.44" : "0.18");
+          tile.style.pointerEvents = "auto"; tile.style.zIndex = String(10 - absD);
+          tile.style.transform = `translateX(${d*spread}px) translateZ(${isCenter ? 110 : -absD*130}px) rotateY(${-d*15}deg) scale(${isCenter ? 1.18 : (absD === 1 ? 0.86 : 0.7)})`;
+        }
+      });
+      dots.forEach((b, i) => b.classList.toggle("on", i === state.activeIdx));
+      document.getElementById("activeName").textContent = MODULES[state.activeIdx].name;
+    }
+    function step(delta) { state.activeIdx = (state.activeIdx + delta + MODULES.length) % MODULES.length; layoutCarousel(); }
+    const stageEl = document.getElementById("carouselStage");
+    stageEl.addEventListener("pointermove", e => {
+      const c = document.querySelector(".tile.is-center"); if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty("--tiltX", (-Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2))) * 9).toFixed(2) + "deg");
+      c.style.setProperty("--tiltY", (Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2))) * 12).toFixed(2) + "deg");
+    }, { passive: true });
+    let wLock = 0;
+    stageEl.addEventListener("wheel", e => {
+      if (state.sheetOpen || Date.now() - wLock < 200) return;
+      if (Math.abs(e.deltaX) > 10 || Math.abs(e.deltaY) > 10) { wLock = Date.now(); step((e.deltaX + e.deltaY) > 0 ? 1 : -1); }
+    }, { passive: true });
+    window.addEventListener("keydown", e => {
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === "Escape" && state.sheetOpen) closeSheet();
+      else if (!state.sheetOpen && e.key === "ArrowLeft") step(-1);
+      else if (!state.sheetOpen && e.key === "ArrowRight") step(1);
+      else if (!state.sheetOpen && e.key === "Enter") openSheet(MODULES[state.activeIdx].key);
+    });
+
+    // ------------------------------------------------------------------ sheet management
+    let zoomTimer = 0, renderToken = 0;
+    function claimRender() { renderToken += 1; return renderToken; }
+    function renderAlive(tok) { return tok === renderToken; }
+    function flushPendingNote() {
+      if (typeof state.activeNoteFlush === "function") { try { state.activeNoteFlush(); } catch (e) {} state.activeNoteFlush = null; }
+    }
+    function openSheet(key) {
+      flushPendingNote();
+      if (key !== "detail") state.prevSheetKey = key;
+      state.sheetKey = key; state.detailId = null;
+      if (state.sheetOpen) { renderSheet(); return; }
+      const vp = document.getElementById("appViewport");
+      vp.classList.add("focus-zoom");
+      clearTimeout(zoomTimer);
+      zoomTimer = setTimeout(() => {
+        vp.classList.remove("focus-zoom");
+        state.sheetOpen = true; vp.classList.add("sheet-open");
+        renderSheet();
+      }, 220);
+    }
+    function closeSheet() {
+      flushPendingNote();
+      clearTimeout(zoomTimer);
+      const vp = document.getElementById("appViewport");
+      vp.classList.remove("focus-zoom", "sheet-open");
+      state.sheetOpen = false;
+      if (state.galaxyAbort) { state.galaxyAbort.abort(); state.galaxyAbort = null; }
+    }
+    function openDetail(id) {
+      flushPendingNote();
+      if (state.sheetKey && state.sheetKey !== "detail") state.prevSheetKey = state.sheetKey;
+      state.detailId = id; state.sheetKey = "detail";
+      if (!state.sheetOpen) { state.sheetOpen = true; document.getElementById("appViewport").classList.add("sheet-open"); }
+      renderSheet();
+      document.getElementById("sheetBody").scrollTop = 0;
+    }
+
+    function resourceLinksHtml(p) {
+      const link = (u, label) => `<a href="${esc(u)}" target="_blank" rel="noopener">${label}</a>`;
+      const rows = [];
+      if (p.pdf) rows.push(`<div><b>PDF 原文：</b>${link(p.pdf, esc(p.pdf))}</div>`);
+      if (p.main_page) rows.push(`<div><b>论文主页：</b>${link(p.main_page, esc(p.main_page))}</div>`);
+      rows.push(`<div><b>项目主页：</b>${p.project_urls.length ? p.project_urls.map(u => link(u, esc(u))).join(" | ") : "暂无"}</div>`);
+      rows.push(`<div><b>论文代码：</b>${p.code_urls.length ? p.code_urls.map(u => link(u, esc(u))).join(" | ") : "暂未开源"}</div>`);
+      rows.push(`<div><b>模型权重：</b>${p.weight_urls.length ? p.weight_urls.map(u => link(u, esc(u))).join(" | ") : "暂未公开"}</div>`);
+      return `<div class="linkline">${rows.join("")}</div>`;
+    }
+    function reviewBlocksHtml(p) {
+      const pts = p.innovation_core_points || [];
+      const ptsHtml = pts.length ? "<ul style='margin:4px 0 0 18px;padding:0;'>" + pts.map(x => `<li>${renderLatex(x)}</li>`).join("") + "</ul>" : "<div class='muted'>未提炼出可核验的创新核心点</div>";
+      const bd = p.score_breakdown || {};
+      const bdHtml = Object.keys(bd).length ? Object.entries(bd).map(([k, v]) => `<span class="g-chip">${esc(k)} ${fmtScore(v)}</span>`).join(" ") : "";
+      return `
+        <div class="g-card" style="border-left:3px solid #6366f1;"><div class="sec-title" style="margin-top:0;">创新的核心点在哪</div>${ptsHtml}</div>
+        <div class="g-card" style="border-left:3px solid ${p.is_solid ? "#059669" : "#dc2626"};"><div class="sec-title" style="margin-top:0;">是否 solid <span class="g-badge ${p.is_solid ? "" : "red"}">${yesNo(p.is_solid)}</span></div><div class="muted">${renderLatex(p.solidity_note || "未评估")}</div></div>
+        <div class="g-card" style="border-left:3px solid ${p.is_engineering_stitching ? "#dc2626" : "#059669"};"><div class="sec-title" style="margin-top:0;">是不是工程拼接 <span class="g-badge ${p.is_engineering_stitching ? "red" : ""}">${yesNo(p.is_engineering_stitching)}</span></div><div class="muted">${renderLatex(p.stitching_note || "未评估")}</div></div>
+        <div class="g-card" style="border-left:3px solid #0ea5e9;"><div class="sec-title" style="margin-top:0;">评分机制</div><div class="muted">${renderLatex(p.scoring_rubric || "未评审")}</div><div class="g-row" style="margin-top:6px;">${bdHtml}</div></div>`;
+    }
+    function paperHeadHtml(p) {
+      return `<div class="g-row" style="justify-content:space-between;"><span class="g-badge blue">${esc(p.source)}</span>
+        <span class="g-row">${p.reviewed ? `<span class="g-badge">评分 ${fmtScore(p.score)}/5.0</span>` : `<span class="g-badge amber">未评审</span>`}${p.upvotes ? `<span class="g-badge violet">👍 ${esc(p.upvotes)}</span>` : ""}</span></div>
+        <h3 style="margin:8px 0 4px;font-size:16px;line-height:1.4;">${renderLatex(p.title)}</h3>
+        ${p.title_zh ? `<div style="color:#7dd3fc;font-size:13.5px;">${esc(p.title_zh)}</div>` : ""}
+        <div class="muted" style="margin-top:4px;">${esc(p.authors || "")}${p.published ? " · " + esc(p.published.slice(0, 10)) : ""}</div>`;
+    }
+    async function ensureReviewed(id, btn) {
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 深度评审中…'; }
+      try {
+        const d = await apiPost("/api/analyze", { paper_id: id });
+        const mapped = mapPaper(d.paper);
+        const i = state.feed.findIndex(p => p.id === id); if (i >= 0) state.feed[i] = mapped; else state.feed.unshift(mapped);
+        const j = state.cardsFeed.findIndex(p => p.id === id); if (j >= 0) state.cardsFeed[j] = mapped;
+        toast("深度评审完成"); renderSheet(); return mapped;
+      } catch (e) {
+        toast("评审失败：" + e.message, 4200);
+        if (btn) { btn.disabled = false; btn.textContent = "🧠 深度评审"; }
+        return null;
+      }
+    }
+    async function likePaper(p, mode) {
+      try {
+        const d = await apiPost("/api/actions/like-and-email", {
+          date: "", paper_id: p.id, source_mode: mode,
+          title: p.title_zh || p.title, url: p.main_page || p.pdf,
+          score: Number(p.score) || 0, summary: p.summary || p.abstract,
+          review_content: "", send_email: false
+        });
+        const rl = await apiGet("/api/reading-list"); state.readingList = rl.items || state.readingList;
+        const ap = d.auto_push || {};
+        toast(ap.triggered ? "♥ 已收藏并加入 24h 待精读（已触发自动投送）" : "♥ 已收藏并加入 24h 待精读");
+      } catch (e) { toast("收藏失败：" + e.message, 3600); }
+    }
+    async function sendPaperEmail(p, btn) {
+      const label = btn ? btn.innerHTML : "";
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 发送中…'; }
+      try {
+        const d = await apiPost("/api/email/send", { paper_id: p.id, attach_pdf: true });
+        if (d.status === "ok") toast(`邮件已发送${d.pdf_attached ? "（含 PDF " + d.pdf_filename + "）" : ""}`);
+        else toast("发送失败：" + ((d.delivery && d.delivery.failed && d.delivery.failed[0] && d.delivery.failed[0].error) || "未配置通道"), 5000);
+      } catch (e) { toast("邮件发送失败：" + e.message, 5000); }
+      finally { if (btn) { btn.disabled = false; btn.innerHTML = label; } }
+    }
+
+    function renderSheet() {
+      flushPendingNote();
+      if (state.galaxyAbort) { state.galaxyAbort.abort(); state.galaxyAbort = null; }
+      const body = document.getElementById("sheetBody");
+      body.onscroll = null;
+      claimRender();
+      const setHead = (icon, title, sub) => {
+        document.getElementById("sheetIcon").textContent = icon;
+        document.getElementById("sheetTitle").textContent = title;
+        document.getElementById("sheetSub").textContent = sub || "";
+      };
+      body.scrollTop = 0;
+      const key = state.sheetKey;
+      if (key === "detail") return renderDetail(body, setHead);
+      if (key === "settings") return renderSettings(body, setHead);
+      const mod = MODULES.find(m => m.key === key) || MODULES[0];
+      setHead(mod.icon, mod.name, mod.sub);
+      const map = { tok: renderTok, swipe: renderSwipe, cards: renderCards, galaxy: renderGalaxy, game: renderGame, digest: renderDigest, poster: renderPoster, video: renderVideo, email: renderEmail, notes: renderNotes, comments: renderComments, buzz: renderBuzz, idea: renderIdea, liked: renderLiked, connect: renderConnect };
+      if (map[key]) map[key](body);
+    }
+
+    function emptyFeedHtml() {
+      return `<div class="g-card"><div class="muted">论文流为空。请点击顶部「🔄 刷新论文流」，或到「后台设置」检查网络配置。</div>
+        <div class="g-row" style="margin-top:8px;"><button class="g-btn" id="btnReloadFeed">🔄 立即加载论文流</button></div></div>`;
+    }
+    function bindReload(root) {
+      const b = root.querySelector("#btnReloadFeed");
+      if (b) b.addEventListener("click", async () => { await loadFeedPage(true, true); renderSheet(); });
+    }
+
+    // ---- detail ----
+    async function renderDetail(body, setHead) {
+      const tok = claimRender();
+      let p = findPaper(state.detailId);
+      if (!p && state.detailId) {
+        body.innerHTML = `<div class="g-card"><div class="muted"><span class="spinner"></span> 正在加载论文详情…</div></div>`;
+        try { const d = await apiGet(`/api/paper/${encodeURIComponent(state.detailId)}`); if (!renderAlive(tok)) return; p = mapPaper(d.paper); state.feed.unshift(p); }
+        catch (e) { body.innerHTML = `<div class="g-card"><div class="muted">未找到该论文：${esc(e.message)}</div></div>`; return; }
+      }
+      if (!p) { body.innerHTML = emptyFeedHtml(); bindReload(body); return; }
+      setHead("📄", "论文详情", `${p.source} · ${p.id}`);
+      body.innerHTML = `
+        <div class="g-card">
+          ${paperHeadHtml(p)}
+          <div class="muted" style="margin-top:8px;color:#e2e8f0;">${renderLatex(p.summary || p.abstract_zh || p.abstract || "暂无摘要")}</div>
+          <div style="margin-top:10px;">${resourceLinksHtml(p)}</div>
+          <div class="g-row" style="margin-top:12px;">
+            ${p.reviewed ? "" : `<button class="g-btn amber" id="btnDetailAnalyze">🧠 深度评审</button>`}
+            <button class="g-btn emerald" id="btnDetailLike">♥ 收藏并加入 24h 待精读</button>
+            <button class="g-btn" id="btnDetailEmail">✉️ SMTP 推送邮箱</button>
+            <button class="g-btn ghost" id="btnDetailLocalMail">📬 存入本机收件箱</button>
+            <button class="g-btn ghost" id="btnDetailBack">← 返回</button>
+          </div>
+        </div>
+        ${p.reviewed ? reviewBlocksHtml(p) : `<div class="g-card"><div class="muted">该论文尚未做深度评审。点击「🧠 深度评审」即可生成评分机制、创新核心点、是否 solid、是否工程拼接。</div></div>`}
+        ${p.modules && p.modules.length ? `<div class="g-card"><div class="sec-title" style="margin-top:0;">方法模块拆解与溯源</div>
+          ${p.modules.map(m => `<div class="kv" style="margin-top:6px;"><b>${esc(m.module_name || "")}</b> ← ${esc(m.source_paper || "")}
+            <span class="g-badge ${m.modification_level === "substantive_innovation" ? "" : "amber"}">${esc(m.modification_level || "")}</span>
+            <div class="muted">${renderLatex(m.analysis || "")}</div></div>`).join("")}</div>` : ""}
+        ${p.proof_highlights && p.proof_highlights.length ? `<div class="g-card"><div class="sec-title" style="margin-top:0;">证明亮点</div>
+          ${p.proof_highlights.map(h => `<div class="kv" style="margin-top:6px;"><b>${esc(h.step_or_lemma || "")}</b><div class="muted">${renderLatex(h.insight || "")}</div></div>`).join("")}</div>` : ""}
+        ${p.verdict ? `<div class="g-card" style="border-left:3px solid #0f766e;"><div class="sec-title" style="margin-top:0;">实质改动判定</div><div class="muted">${renderLatex(p.verdict)}</div></div>` : ""}`;
+      const bA = document.getElementById("btnDetailAnalyze"); if (bA) bA.addEventListener("click", () => ensureReviewed(p.id, bA));
+      document.getElementById("btnDetailLike").addEventListener("click", () => likePaper(p, "star"));
+      document.getElementById("btnDetailEmail").addEventListener("click", e => sendPaperEmail(p, e.currentTarget));
+      document.getElementById("btnDetailLocalMail").addEventListener("click", async () => {
+        try { await apiPost("/api/email/send-local", { paper_id: p.id, attach_pdf: true }); toast("✅ 已写入本机收件箱（免 SMTP）"); }
+        catch (e) { toast("写入失败：" + e.message, 4000); }
+      });
+      document.getElementById("btnDetailBack").addEventListener("click", () => { state.detailId = null; state.sheetKey = state.prevSheetKey || "cards"; renderSheet(); });
+    }
+
+    // ---- 1. 抖音模式 (Single event delegation: zero duplicate bindings on infinite scroll) ----
+    function buildTokSlideHtml(p, i) {
+      return `<div class="tok-slide" data-idx="${i}" data-id="${esc(p.id)}">
+        <div class="tok-heart">❤️</div>
+        ${paperHeadHtml(p)}
+        <div class="muted" style="margin-top:10px;color:#e2e8f0;max-height:36vh;overflow:auto;">${renderLatex(p.summary || p.abstract_zh || p.abstract || "")}</div>
+        <div style="margin-top:10px;">${resourceLinksHtml(p)}</div>
+        <div class="tok-actions">
+          ${p.reviewed ? `<button class="g-btn ghost" data-detail="${esc(p.id)}">📄 评审详情</button>` : `<button class="g-btn amber" data-analyze="${esc(p.id)}">🧠 深度评审</button>`}
+          <button class="g-btn emerald" data-like="${esc(p.id)}">♥ 喜欢 / 收藏</button>
+          <a class="g-btn ghost" href="${esc(p.main_page || p.pdf)}" target="_blank" rel="noopener">🔗 原文主页</a>
+          <a class="g-btn ghost" href="${esc(p.pdf)}" target="_blank" rel="noopener">⬇ PDF</a>
+        </div>
+        <div class="muted" style="text-align:center;margin-top:8px;">第 ${i + 1} 篇${state.feedHasMore ? " · 继续下滑加载更多" : ""}</div>
+      </div>`;
+    }
+    function renderTok(body) {
+      if (!state.feed.length) { body.innerHTML = emptyFeedHtml(); bindReload(body); return; }
+      body.innerHTML = `<div class="tok-wrap"><div class="tok-feed" id="tokFeed">${state.feed.map(buildTokSlideHtml).join("")}</div></div>`;
+      const feedEl = document.getElementById("tokFeed");
+      feedEl.scrollTop = 0;
+      let lastTap = 0, lastSlide = null;
+      feedEl.addEventListener("click", e => {
+        const btnDetail = e.target.closest("[data-detail]"); if (btnDetail) { openDetail(btnDetail.dataset.detail); return; }
+        const btnAnalyze = e.target.closest("[data-analyze]"); if (btnAnalyze) { ensureReviewed(btnAnalyze.dataset.analyze, btnAnalyze); return; }
+        const btnLike = e.target.closest("[data-like]"); if (btnLike) { const p = findPaper(btnLike.dataset.like); if (p) likePaper(p, "tok"); return; }
+        if (e.target.closest("a,button")) return;
+        const slide = e.target.closest(".tok-slide"); if (!slide) return;
+        const now = Date.now();
+        if (lastSlide === slide && now - lastTap < 320) {
+          const heart = slide.querySelector(".tok-heart"); heart.classList.add("pop"); setTimeout(() => heart.classList.remove("pop"), 650);
+          const p = findPaper(slide.dataset.id); if (p) likePaper(p, "tok");
+          lastTap = 0; lastSlide = null;
+        } else { lastTap = now; lastSlide = slide; }
+      });
+      feedEl.addEventListener("scroll", () => {
+        if (feedEl.scrollTop + feedEl.clientHeight > feedEl.scrollHeight - 600 && state.feedHasMore && !state.feedLoading) {
+          loadFeedPage(false, false).then(() => {
+            if (state.sheetKey !== "tok") return;
+            const cur = document.getElementById("tokFeed"); if (!cur) return;
+            const start = cur.querySelectorAll(".tok-slide").length;
+            const frag = document.createElement("div");
+            frag.innerHTML = state.feed.slice(start).map((p, k) => buildTokSlideHtml(p, start + k)).join("");
+            while (frag.firstChild) cur.appendChild(frag.firstChild);
+          });
+        }
+      });
+    }
+
+    // ---- 2. 探探模式 (Fixed buttons & pointercancel) ----
+    function renderSwipe(body) {
+      if (!state.feed.length) { body.innerHTML = emptyFeedHtml(); bindReload(body); return; }
+      const p = getPaper();
+      body.innerHTML = `
+        <div class="swipe-stage" id="swipeStage">
+          <div class="swipe-card" id="swipeCard">
+            <div class="swipe-stamp like">待精读</div>
+            <div class="swipe-stamp nope">跳过</div>
+            ${paperHeadHtml(p)}
+            <div class="muted" style="margin-top:10px;color:#e2e8f0;max-height:26vh;overflow:auto;">${renderLatex(p.summary || p.abstract_zh || p.abstract || "")}</div>
+            <div style="margin-top:10px;">${resourceLinksHtml(p)}</div>
+          </div>
+        </div>
+        <div class="g-row" style="justify-content:center;gap:12px;margin-top:12px;">
+          <button class="g-btn ghost" id="btnSwipeNo">✕ 左滑跳过</button>
+          <button class="g-btn amber" id="btnSwipeAnalyze">🧠 深度评审</button>
+          <button class="g-btn emerald" id="btnSwipeYes">♥ 右滑加入 24h 待精读</button>
+        </div>
+        <div class="g-card" style="margin-top:12px;">
+          <div class="g-row" style="justify-content:space-between;"><strong>24 小时待精读（${state.readingList.length}）</strong>
+            <button class="g-btn ghost" id="btnSwipeList">查看全部收藏</button></div>
+          <div class="muted" style="margin-top:6px;">${state.readingList.slice(0, 5).map(r => "• " + esc(r.title || r.paper_id)).join("<br/>") || "右滑或点击按钮即可加入"}</div>
+        </div>`;
+      const card = document.getElementById("swipeCard");
+      let startX = 0, startY = 0, dx = 0, active = false, committing = false;
+      const resetCard = () => { active = false; dx = 0; card.classList.remove("dragging"); card.style.transform = ""; card.querySelectorAll(".swipe-stamp").forEach(s => s.style.opacity = 0); };
+      card.addEventListener("pointerdown", e => {
+        if (committing || e.target.closest("a,button")) return;
+        active = true; startX = e.clientX; startY = e.clientY; dx = 0;
+        card.classList.add("dragging"); try { card.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      card.addEventListener("pointermove", e => {
+        if (!active || committing) return;
+        dx = e.clientX - startX; const dy = e.clientY - startY;
+        card.style.transform = `translate(${dx}px, ${dy * 0.25}px) rotate(${dx * 0.05}deg)`;
+        card.querySelector(".swipe-stamp.like").style.opacity = dx > 30 ? Math.min(1, dx / 120) : 0;
+        card.querySelector(".swipe-stamp.nope").style.opacity = dx < -30 ? Math.min(1, -dx / 120) : 0;
+      });
+      const finish = (commit) => {
+        if (committing) return;
+        if (!commit && !active) return;
+        const dir = commit || (dx > 110 ? "right" : (dx < -110 ? "left" : ""));
+        active = false; card.classList.remove("dragging");
+        if (dir === "right") {
+          committing = true;
+          card.style.transform = "translate(520px, 40px) rotate(22deg)"; card.style.opacity = "0";
+          likePaper(p, "swipe"); // non-blocking persistence
+          nextSwipe();
+        } else if (dir === "left") {
+          committing = true;
+          card.style.transform = "translate(-520px, 40px) rotate(-22deg)"; card.style.opacity = "0";
+          nextSwipe();
+        } else { resetCard(); }
+      };
+      card.addEventListener("pointerup", () => finish(null));
+      card.addEventListener("pointercancel", resetCard);
+      document.getElementById("btnSwipeNo").addEventListener("click", () => finish("left"));
+      document.getElementById("btnSwipeYes").addEventListener("click", () => finish("right"));
+      document.getElementById("btnSwipeAnalyze").addEventListener("click", e => ensureReviewed(p.id, e.currentTarget));
+      document.getElementById("btnSwipeList").addEventListener("click", () => { state.sheetKey = "liked"; renderSheet(); });
+    }
+    function nextSwipe() {
+      state.paperIdx += 1;
+      if (state.paperIdx > state.feed.length - 4 && state.feedHasMore) loadFeedPage(false, false);
+      setTimeout(() => { if (state.sheetKey === "swipe") renderSheet(); }, 220);
+    }
+
+    // ---- 3. 卡片速刷 (Isolated search state + safe KaTeX truncation) ----
+    function renderCards(body) {
+      const list = state.cardsQuery ? state.cardsFeed : state.feed;
+      const hasMore = state.cardsQuery ? state.cardsHasMore : state.feedHasMore;
+      const cards = list.map(p => `
+        <div class="g-card">
+          ${paperHeadHtml(p)}
+          <div class="muted" style="margin-top:8px;color:#e2e8f0;">${renderLatex(safeTruncateRaw(p.summary || p.abstract_zh || p.abstract || "", 420))}</div>
+          <div style="margin-top:8px;">${resourceLinksHtml(p)}</div>
+          <div class="g-row" style="margin-top:10px;">
+            <button class="g-btn ghost" data-detail="${esc(p.id)}">📄 详情 / 评审</button>
+            ${p.reviewed ? "" : `<button class="g-btn amber" data-analyze="${esc(p.id)}">🧠 深度评审</button>`}
+            <button class="g-btn emerald" data-read="${esc(p.id)}">♥ 收藏 / 待精读</button>
+            <button class="g-btn" data-mail="${esc(p.id)}">✉️ 推送邮箱</button>
+          </div>
+        </div>`).join("");
+      body.innerHTML = `
+        <div class="g-row" style="margin-bottom:10px;">
+          <input class="g-input" id="feedQ" placeholder="关键词精准搜索 arXiv（空格分隔，回车搜索）" value="${esc(state.cardsQuery)}" style="flex:1;min-width:220px;" />
+          <button class="g-btn" id="btnFeedSearch">🔍 搜索</button>
+          <button class="g-btn ghost" id="btnFeedReset">↺ 切回实时最新论文流</button>
+        </div>
+        ${state.cardsQuery ? `<div class="muted" style="margin-bottom:8px;">当前搜索：<b>${esc(state.cardsQuery)}</b>（共加载 ${list.length} 篇，与抖音/探探实时流隔离）</div>` : ""}
+        <div id="cardsList">${cards || emptyFeedHtml()}</div>
+        <div class="g-row" style="justify-content:center;margin-top:8px;">
+          <button class="g-btn ghost" id="btnLoadMore">${hasMore ? "⬇ 加载更多（无上限）" : "已到底"}</button>
+        </div>`;
+      const listEl = document.getElementById("cardsList");
+      listEl.addEventListener("click", e => {
+        const bD = e.target.closest("[data-detail]"); if (bD) return openDetail(bD.dataset.detail);
+        const bA = e.target.closest("[data-analyze]"); if (bA) return ensureReviewed(bA.dataset.analyze, bA);
+        const bR = e.target.closest("[data-read]"); if (bR) { const p = findPaper(bR.dataset.read); if (p) likePaper(p, "swipe"); return; }
+        const bM = e.target.closest("[data-mail]"); if (bM) { const p = findPaper(bM.dataset.mail); if (p) sendPaperEmail(p, bM); }
+      });
+      bindReload(body);
+      const doSearch = async () => {
+        state.cardsQuery = document.getElementById("feedQ").value.trim();
+        await loadCardsPage(true, false);
+        if (state.sheetKey === "cards") renderCards(body);
+      };
+      document.getElementById("btnFeedSearch").addEventListener("click", doSearch);
+      document.getElementById("feedQ").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+      document.getElementById("btnFeedReset").addEventListener("click", async () => {
+        state.cardsQuery = ""; state.cardsReqSeq++;
+        await loadFeedPage(true, true);
+        if (state.sheetKey === "cards") renderCards(body);
+      });
+      document.getElementById("btnLoadMore").addEventListener("click", async () => {
+        const top = body.scrollTop; await loadCardsPage(false, false);
+        if (state.sheetKey === "cards") { renderCards(body); body.scrollTop = top; }
+      });
+      body.onscroll = () => {
+        if (state.sheetKey !== "cards") return;
+        const busy = state.cardsQuery ? state.cardsLoading : state.feedLoading;
+        const more = state.cardsQuery ? state.cardsHasMore : state.feedHasMore;
+        if (body.scrollTop + body.clientHeight > body.scrollHeight - 500 && more && !busy) {
+          const top = body.scrollTop;
+          loadCardsPage(false, false).then(() => { if (state.sheetKey === "cards") { renderCards(body); body.scrollTop = top; } });
+        }
+      };
+    }
+
+    // ---- 4. 星河模式 (AbortController cleanup + resource links + in-app detail) ----
+    async function renderGalaxy(body) {
+      const tok = claimRender();
+      body.innerHTML = `
+        <div class="g-card">
+          <div class="g-row" style="justify-content:space-between;">
+            <strong id="galaxyHead">论文宇宙星河（加载中…）</strong>
+            <span class="g-row">
+              <button class="g-btn ghost" id="btnGalaxyIn">＋</button>
+              <button class="g-btn ghost" id="btnGalaxyOut">－</button>
+              <button class="g-btn ghost" id="btnGalaxyReset">⟲ 复位</button>
+              <button class="g-btn ghost" id="btnGalaxyReload">🔄 重新生成</button>
+            </span>
+          </div>
+          <div class="galaxy-box" style="margin-top:10px;">
+            <canvas class="galaxy-canvas" id="galaxyCanvas"></canvas>
+            <div class="galaxy-tip" id="galaxyTip"></div>
+          </div>
+          <div id="galaxyPick"></div>
+        </div>`;
+      document.getElementById("btnGalaxyReload").addEventListener("click", () => { state.galaxy = null; renderGalaxy(body); });
+      if (!state.galaxy && state.feed.length) drawGalaxy(localGalaxy(state.feed));
+      let data = state.galaxy;
+      if (!data) {
+        try { data = state.galaxy = await apiGet("/api/galaxy?page_size=160"); }
+        catch (e) { toast("星河数据加载失败：" + e.message); return; }
+      }
+      if (!renderAlive(tok)) return;
+      drawGalaxy(data);
+    }
+    function localGalaxy(papers) {
+      const cats = [...new Set(papers.map(p => (p.subjects || "unknown").split(";")[0].trim() || "unknown"))];
+      const colors = ["#38bdf8","#34d399","#f472b6","#fbbf24","#a78bfa","#fb7185","#2dd4bf","#f97316","#60a5fa","#c084fc"];
+      const nodes = papers.map((p, i) => {
+        const cat = (p.subjects || "unknown").split(";")[0].trim() || "unknown";
+        const ci = cats.indexOf(cat), ang = i * 2.39996, rad = 26 * Math.sqrt(i + 0.5);
+        return {
+          id: p.id, title: p.title || "", cat, color: colors[ci % colors.length],
+          url: p.main_page || p.pdf || "", pdf: p.pdf || "",
+          code_urls: p.code_urls || [], project_urls: p.project_urls || [], weight_urls: p.weight_urls || [],
+          score: Number(p.score || 0), reviewed: !!p.reviewed, upvotes: Number(p.upvotes || 0),
+          x: (ci - cats.length / 2) * 420 + rad * Math.cos(ang), y: rad * Math.sin(ang), r: 2.8
+        };
+      });
+      const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
+      return {
+        nodes, clusters: cats.map((c, i) => ({ cat: c, color: colors[i % colors.length], count: 1, x: (i - cats.length / 2) * 420, y: 0 })),
+        bounds: { minX: Math.min(...xs) - 60, maxX: Math.max(...xs) + 60, minY: Math.min(...ys) - 60, maxY: Math.max(...ys) + 60 }
+      };
+    }
+    function drawGalaxy(data) {
+      if (state.galaxyAbort) { state.galaxyAbort.abort(); state.galaxyAbort = null; }
+      const ac = new AbortController(); state.galaxyAbort = ac; const sig = { signal: ac.signal };
+      const cv = document.getElementById("galaxyCanvas"); if (!cv) return;
+      const head = document.getElementById("galaxyHead");
+      if (head) head.textContent = `论文宇宙星河（${(data.nodes || []).length} 颗恒星 · 拖拽 / 滚轮缩放 / 点击查看）`;
+      const box = cv.parentElement; cv.width = box.clientWidth; cv.height = box.clientHeight;
+      const ctx = cv.getContext("2d");
+      let scale = Math.min(cv.width / Math.max(1, data.bounds.maxX - data.bounds.minX), cv.height / Math.max(1, data.bounds.maxY - data.bounds.minY)) * 0.9;
+      let ox = cv.width / 2 - ((data.bounds.minX + data.bounds.maxX) / 2) * scale;
+      let oy = cv.height / 2 - ((data.bounds.minY + data.bounds.maxY) / 2) * scale;
+      const baseScale = scale, MIN_SCALE = baseScale * 0.35, MAX_SCALE = baseScale * 14;
+      const tip = document.getElementById("galaxyTip");
+      let hover = null, drag = null, lastMoved = false;
+
+      function paint() {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        for (const c of (data.clusters || [])) {
+          const x = c.x * scale + ox, y = c.y * scale + oy;
+          const g = ctx.createRadialGradient(x, y, 2, x, y, 90 * scale);
+          g.addColorStop(0, c.color + "44"); g.addColorStop(1, "transparent");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 90 * scale, 0, Math.PI * 2); ctx.fill();
+        }
+        for (const n of (data.nodes || [])) {
+          const x = n.x * scale + ox, y = n.y * scale + oy;
+          const r = Math.max(1.8, (n.r || 2.6) * scale * 0.9);
+          ctx.fillStyle = n.color; ctx.globalAlpha = n === hover ? 1 : (n.reviewed ? 0.95 : 0.65);
+          ctx.beginPath(); ctx.arc(x, y, n === hover ? r * 1.7 : r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      function pick(mx, my) {
+        let best = null, bd = 1e9;
+        for (const n of (data.nodes || [])) {
+          const x = n.x * scale + ox, y = n.y * scale + oy, d = (x - mx) ** 2 + (y - my) ** 2;
+          if (d < bd) { bd = d; best = n; }
+        }
+        const reach = Math.max(22, (best ? (best.r || 2.6) * scale : 0) + 18);
+        return bd < reach * reach ? best : null;
+      }
+      function showNode(n) {
+        const pBox = document.getElementById("galaxyPick"); if (!pBox) return;
+        if (!n) { pBox.innerHTML = ""; return; }
+        const links = [
+          `<button class="g-btn" id="btnGalDetail">📄 站内评审详情</button>`,
+          n.url ? `<a class="g-btn emerald" href="${esc(n.url)}" target="_blank" rel="noopener">🔗 论文主页</a>` : "",
+          n.pdf ? `<a class="g-btn ghost" href="${esc(n.pdf)}" target="_blank" rel="noopener">⬇ PDF</a>` : "",
+          ...(n.project_urls || []).slice(0, 1).map(u => `<a class="g-btn ghost" href="${esc(u)}" target="_blank" rel="noopener">🌐 项目主页</a>`),
+          ...(n.code_urls || []).slice(0, 1).map(u => `<a class="g-btn ghost" href="${esc(u)}" target="_blank" rel="noopener">💻 代码</a>`),
+          ...(n.weight_urls || []).slice(0, 1).map(u => `<a class="g-btn ghost" href="${esc(u)}" target="_blank" rel="noopener">🧠 权重</a>`)
+        ].filter(Boolean).join("");
+        pBox.innerHTML = `<div class="g-card" style="margin-top:10px;border-left:3px solid ${esc(n.color)};">
+          <strong>${esc(n.title)}</strong>
+          <div class="muted" style="margin-top:4px;">${esc(n.cat)}${n.reviewed ? " · " + fmtScore(n.score) + "/5.0" : " · 未评审"}</div>
+          <div class="g-row" style="margin-top:8px;">${links}</div></div>`;
+        const bDet = document.getElementById("btnGalDetail");
+        if (bDet) bDet.addEventListener("click", () => openDetail(n.id));
+      }
+      function zoomAt(mx, my, k) {
+        const next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * k));
+        const real = next / scale; ox = mx - (mx - ox) * real; oy = my - (my - oy) * real; scale = next; paint();
+      }
+      cv.addEventListener("pointerdown", e => { lastMoved = false; drag = { x: e.clientX, y: e.clientY, ox, oy }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }, sig);
+      cv.addEventListener("pointermove", e => {
+        const rect = cv.getBoundingClientRect();
+        if (drag) {
+          if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) lastMoved = true;
+          ox = drag.ox + (e.clientX - drag.x); oy = drag.oy + (e.clientY - drag.y); paint(); return;
+        }
+        hover = pick(e.clientX - rect.left, e.clientY - rect.top);
+        if (hover) {
+          tip.style.display = "block"; tip.style.left = Math.min(cv.width - 280, e.clientX - rect.left + 14) + "px"; tip.style.top = Math.max(6, e.clientY - rect.top - 10) + "px";
+          tip.innerHTML = `<b>${esc((hover.title || "").slice(0, 90))}</b><br/>${esc(hover.cat)}${hover.reviewed ? " · " + fmtScore(hover.score) + "/5.0" : ""}`;
+        } else tip.style.display = "none";
+        paint();
+      }, sig);
+      cv.addEventListener("pointerup", () => { drag = null; }, sig);
+      cv.addEventListener("pointercancel", () => { drag = null; }, sig);
+      cv.addEventListener("pointerleave", () => { tip.style.display = "none"; hover = null; paint(); }, sig);
+      cv.addEventListener("click", e => {
+        if (lastMoved) { lastMoved = false; return; }
+        const rect = cv.getBoundingClientRect(); showNode(pick(e.clientX - rect.left, e.clientY - rect.top));
+      }, sig);
+      cv.addEventListener("wheel", e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.15 : 0.87); }, { passive: false, signal: ac.signal });
+      document.getElementById("btnGalaxyIn").addEventListener("click", () => zoomAt(cv.width / 2, cv.height / 2, 1.35), sig);
+      document.getElementById("btnGalaxyOut").addEventListener("click", () => zoomAt(cv.width / 2, cv.height / 2, 0.74), sig);
+      document.getElementById("btnGalaxyReset").addEventListener("click", () => {
+        scale = baseScale; ox = cv.width / 2 - ((data.bounds.minX + data.bounds.maxX) / 2) * scale;
+        oy = cv.height / 2 - ((data.bounds.minY + data.bounds.maxY) / 2) * scale; paint();
+      }, sig);
+      paint();
+    }
+
+    // ---- 5. snarXiv 摸鱼小游戏 (Anti-double-click + empty pool safe) ----
+    async function renderGame(body) {
+      const tok = claimRender();
+      body.innerHTML = `<div class="g-card"><div class="g-row" style="justify-content:space-between;">
+        <strong>arXiv vs snarXiv · 猜哪篇是真的</strong>
+        <span class="g-row"><span class="g-badge">✅ ${state.gameScore.right}</span><span class="g-badge red">❌ ${state.gameScore.wrong}</span></span></div>
+        <div id="gameBox" style="margin-top:10px;"><div class="muted"><span class="spinner"></span> 出题中…</div></div></div>`;
+      let rnd;
+      try { rnd = await apiGet("/api/game/snarxiv?flavour=" + (state.mode === "math" ? "math" : "ai")); }
+      catch (e) { const b = document.getElementById("gameBox"); if (b) b.innerHTML = `<div class="muted">出题失败：${esc(e.message)}</div>`; return; }
+      if (!renderAlive(tok)) return;
+      const box = document.getElementById("gameBox"); if (!box) return;
+      if (rnd.empty || rnd.real_index < 0 || !(rnd.options || []).length) {
+        box.innerHTML = `<div class="g-card"><div class="muted">${esc(rnd.note || "暂无可用真实论文样本，请刷新论文流后重试。")}</div>
+          <div class="g-row" style="margin-top:8px;"><button class="g-btn" id="btnGameRetry">🔄 重试</button></div></div>`;
+        document.getElementById("btnGameRetry").addEventListener("click", () => renderGame(body));
+        return;
+      }
+      let answered = false;
+      box.innerHTML = rnd.options.map((o, i) => `
+        <div class="g-card" style="cursor:pointer;" data-opt="${i}">
+          <div class="g-badge blue">选项 ${i + 1}</div>
+          <h3 style="margin:8px 0 4px;font-size:15px;">${esc(o.title)}</h3>
+          <div class="muted">${renderLatex(safeTruncateRaw(o.abstract || "", 340))}</div>
+        </div>`).join("") + `<div id="gameVerdict"></div>`;
+      box.querySelectorAll("[data-opt]").forEach(el => el.addEventListener("click", () => {
+        if (answered) return; answered = true;
+        const i = Number(el.dataset.opt), ok = i === rnd.real_index;
+        if (ok) state.gameScore.right++; else state.gameScore.wrong++;
+        box.querySelectorAll("[data-opt]").forEach((n, k) => {
+          n.style.cursor = "default";
+          n.style.borderColor = k === rnd.real_index ? "#34d399" : (k === i ? "#f87171" : "rgba(255,255,255,0.16)");
+          n.style.opacity = (k === rnd.real_index || k === i) ? "1" : "0.5";
+        });
+        const real = rnd.options[rnd.real_index];
+        document.getElementById("gameVerdict").innerHTML = `<div class="g-card" style="border-left:3px solid ${ok ? "#34d399" : "#f87171"};">
+          <strong>${ok ? "✅ 猜对了！" : "❌ 被骗了！"}</strong>
+          <div class="muted" style="margin-top:6px;">真论文：${esc(real ? real.title : "")}</div>
+          ${real && real.url ? `<div style="margin-top:6px;"><a class="g-btn ghost" href="${esc(real.url)}" target="_blank" rel="noopener">🔗 打开真论文</a></div>` : ""}
+          <div class="g-row" style="margin-top:8px;"><button class="g-btn" id="btnGameNext">🎲 下一题</button></div></div>`;
+        document.getElementById("btnGameNext").addEventListener("click", () => renderGame(body));
+      }));
+    }
+
+    // ---- 6. 精读日报 (+ 被拒论文日志 + 调度开关 + 本地收件箱日报 + 实时状态) ----
+    async function renderDigest(body) {
+      const tok = claimRender();
+      body.innerHTML = `<div class="g-card"><div class="muted"><span class="spinner"></span> 读取日报与调度状态…</div></div>`;
+      let statusInfo = null;
+      try {
+        const [d, st] = await Promise.all([apiGet("/api/digests"), apiGet("/api/status")]);
+        state.digestDates = d.dates || []; statusInfo = st;
+      } catch (e) { body.innerHTML = `<div class="g-card"><div class="muted">读取失败：${esc(e.message)}</div></div>`; return; }
+      if (!renderAlive(tok)) return;
+
+      const schedHtml = `<div class="g-card" style="border-left:3px solid #38bdf8;">
+        <div class="g-row" style="justify-content:space-between;">
+          <div><strong>每日定时日报</strong> · ${statusInfo.running ? '<span class="g-badge amber">抓取评审中…</span>' : (statusInfo.scheduler_enabled ? (statusInfo.scheduler_paused ? '<span class="g-badge amber">已暂停</span>' : '<span class="g-badge">运行中</span>') : '<span class="g-badge red">未开启</span>')}
+            ${statusInfo.next_run_time ? `<span class="muted" style="margin-left:8px;">下次：${esc(statusInfo.next_run_time.slice(0, 16).replace("T", " "))}</span>` : ""}</div>
+          <div class="g-row">
+            <button class="g-btn emerald" id="btnRunDigest" ${statusInfo.running ? "disabled" : ""}>🚀 立即抓取今日日报</button>
+            ${statusInfo.scheduler_enabled ? `<button class="g-btn ghost" id="btnSchedToggle">${statusInfo.scheduler_paused ? "▶ 恢复定时" : "⏸ 暂停定时"}</button>` : ""}
+          </div>
+        </div>
+        ${statusInfo.last_error ? `<div class="muted" style="color:#fca5a5;margin-top:6px;">上次错误：${esc(statusInfo.last_error)}</div>` : ""}
+      </div>`;
+
+      if (!state.digestDates.length) {
+        body.innerHTML = schedHtml + `<div class="g-card"><div class="muted">还没有生成过日报。点击上方「🚀 立即抓取今日日报」即可运行完整反拼接管线。</div></div>`;
+        bindDigestControls(body, "");
+        return;
+      }
+      const cur = state.digestDate || state.digestDates[0].date;
+      let data, rejData = { rejected: [] };
+      try {
+        data = await apiGet(`/api/digests/${encodeURIComponent(cur)}/json`);
+        if (state.showRejected) rejData = await apiGet(`/api/rejected/${encodeURIComponent(cur)}`);
+      } catch (e) { body.innerHTML = schedHtml + `<div class="g-card"><div class="muted">读取日报失败：${esc(e.message)}</div></div>`; bindDigestControls(body, cur); return; }
+      if (!renderAlive(tok)) return;
+
+      const papers = (data.papers || []).map(mapPaper);
+      const dateEntry = state.digestDates.find(x => x.date === cur) || {};
+      const rejList = rejData.rejected || [];
+      body.innerHTML = schedHtml + `
+        <div class="g-card">
+          <div class="g-row" style="justify-content:space-between;">
+            <strong>精读日报 · ${esc(cur)}（入选 ${papers.length} 篇）</strong>
+            <div class="g-row">
+              <button class="g-btn ghost" id="btnToggleRej">${state.showRejected ? "收起被拒日志" : "📋 查看被拒/拼接论文日志"}</button>
+              <button class="g-btn ghost" id="btnDigestLocalMail">📬 存入本机收件箱</button>
+              <button class="g-btn emerald" id="btnDigestMail">✉️ SMTP 推整份日报</button>
+              ${dateEntry.pdf_count ? `<button class="g-btn ghost" id="btnOpenPdfDir">📂 打开本地 PDF 目录 (${dateEntry.pdf_count})</button>` : ""}
+            </div>
+          </div>
+          <div class="g-row" style="margin-top:8px;">
+            ${state.digestDates.slice(0, 12).map(d => `<button class="g-chip ${d.date === cur ? "on" : ""}" data-date="${esc(d.date)}">${esc(d.date)}</button>`).join("")}
+          </div>
+          <div class="muted" style="margin-top:6px;">漏斗：抓取 ${esc(data.stats && data.stats.fetched)} → 初筛 ${esc(data.stats && data.stats.stage1_kept)} → 淘汰（拼接 ${esc(data.stats && data.stats.rejected_stitching || 0)} / 低分 ${esc(data.stats && data.stats.rejected_low_score || 0)}）→ 入选 ${papers.length}</div>
+        </div>
+        ${state.showRejected ? `<div class="g-card" style="border-left:3px solid #f59e0b;">
+          <strong>被拒 / 拼接论文审计日志（${rejList.length} 篇）</strong>
+          ${rejList.length ? rejList.map(r => `<div class="g-card" style="margin-top:8px;">
+            <div class="g-row" style="justify-content:space-between;"><strong>${esc(r.title_zh || r.title || r.paper_id)}</strong>
+              <span class="g-badge red">${r.is_pure_stitching ? "纯拼接 Pass" : "低分 Pass"} · ${fmtScore(r.final_score)}/5.0</span></div>
+            <div class="muted" style="margin-top:4px;">原因：${esc(r.reject_reason || "")} · ${esc(r.substantive_change_verdict || r.stitching_note || "")}</div></div>`).join("")
+            : '<div class="muted" style="margin-top:6px;">当日无被拒论文记录。</div>'}
+        </div>` : ""}
+        <div id="digestCards">${papers.map(p => `<div class="g-card">
+          ${paperHeadHtml(p)}
+          <div class="muted" style="margin-top:8px;color:#e2e8f0;">${renderLatex(p.summary || p.abstract_zh || p.abstract || "")}</div>
+          <div style="margin-top:8px;">${resourceLinksHtml(p)}</div>
+          <div class="g-row" style="margin-top:10px;">
+            <button class="g-btn ghost" data-detail="${esc(p.id)}">📄 详情 / 评审</button>
+            <button class="g-btn" data-mail="${esc(p.id)}">✉️ 推送邮箱</button>
+          </div></div>`).join("") || `<div class="g-card"><div class="muted">当日无入选论文。</div></div>`}</div>`;
+      papers.forEach(p => { if (!findPaper(p.id)) state.feed.unshift(p); });
+      document.getElementById("digestCards").addEventListener("click", e => {
+        const bD = e.target.closest("[data-detail]"); if (bD) return openDetail(bD.dataset.detail);
+        const bM = e.target.closest("[data-mail]"); if (bM) { const p = findPaper(bM.dataset.mail); if (p) sendPaperEmail(p, bM); }
+      });
+      body.querySelectorAll("[data-date]").forEach(b => b.addEventListener("click", () => { state.digestDate = b.dataset.date; renderDigest(body); }));
+      const bRej = document.getElementById("btnToggleRej");
+      if (bRej) bRej.addEventListener("click", () => { state.showRejected = !state.showRejected; renderDigest(body); });
+      const bOpenPdf = document.getElementById("btnOpenPdfDir");
+      if (bOpenPdf) bOpenPdf.addEventListener("click", async () => {
+        try { await apiPost("/api/pc/open-pdf", { date: cur, filename: "" }); toast("已打开本地 PDF 目录"); }
+        catch (err) { toast("打开失败：" + err.message, 4200); }
+      });
+      const bLoc = document.getElementById("btnDigestLocalMail");
+      if (bLoc) bLoc.addEventListener("click", async () => {
+        try { const r = await apiPost("/api/email/digest-local", { date: cur, attach_pdfs: true }); toast(r.status === "ok" ? `✅ 整份日报已存入本机收件箱（附 ${r.pdf_count} 个 PDF）` : "写入失败"); }
+        catch (err) { toast("写入失败：" + err.message, 4200); }
+      });
+      const bMail = document.getElementById("btnDigestMail");
+      if (bMail) bMail.addEventListener("click", async e => {
+        const btn = e.currentTarget; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 发送中…';
+        try { const r = await apiPost("/api/email/digest", { date: cur, attach_pdfs: true }); toast(r.status === "ok" ? `日报邮件已发送（含 ${r.pdf_count} 个 PDF）` : "发送失败：" + ((r.delivery && r.delivery.failed && r.delivery.failed[0] && r.delivery.failed[0].error) || ""), 4500); }
+        catch (err) { toast("日报邮件发送失败：" + err.message, 5000); }
+        finally { btn.disabled = false; btn.innerHTML = "✉️ SMTP 推整份日报"; }
+      });
+      bindDigestControls(body, cur);
+    }
+    function bindDigestControls(body) {
+      const bRun = document.getElementById("btnRunDigest");
+      if (bRun) bRun.addEventListener("click", async () => {
+        try { await apiPost("/api/run", { dry_run: false, custom_prompt: "" }); toast("已启动后台抓取与反拼接评审"); setTimeout(() => { if (state.sheetKey === "digest") renderDigest(body); }, 2500); }
+        catch (e) { toast("启动失败：" + e.message, 4200); }
+      });
+      const bTog = document.getElementById("btnSchedToggle");
+      if (bTog) bTog.addEventListener("click", async () => {
+        try { await apiPost("/api/scheduler/toggle", {}); toast("已更新定时调度状态"); renderDigest(body); }
+        catch (e) { toast("切换失败：" + e.message, 4000); }
+      });
+    }
+
+    // ---- 7. 学术海报 PDF (+ Degradation Notice) ----
+    function renderPoster(body) {
+      const p = getPaper(); if (!p) { body.innerHTML = emptyFeedHtml(); bindReload(body); return; }
+      body.innerHTML = `<div class="g-card">
+        <div class="g-row" style="justify-content:space-between;">
+          <strong>学术海报（三栏 PDF）· ${esc((p.title_zh || p.title).slice(0, 46))}</strong>
+          <div class="g-row"><button class="g-btn ghost" id="btnPosterPrev">← 上一篇</button><button class="g-btn ghost" id="btnPosterNext">下一篇 →</button></div>
+        </div>
+        ${paperHeadHtml(p)}
+        <div class="g-row" style="margin-top:12px;"><button class="g-btn emerald" id="btnPosterPdf">📄 生成并下载 PDF 海报</button></div>
+        <div class="muted" id="posterSt" style="margin-top:8px;">无大模型 API Key 时自动降级为基础版三栏海报，不报错卡死。</div>
+        <div id="posterOut" style="margin-top:10px;"></div></div>`;
+      document.getElementById("btnPosterPrev").addEventListener("click", () => { state.paperIdx--; renderPoster(body); });
+      document.getElementById("btnPosterNext").addEventListener("click", () => { state.paperIdx++; renderPoster(body); });
+      document.getElementById("btnPosterPdf").addEventListener("click", async e => {
+        const btn = e.currentTarget, st = document.getElementById("posterSt"), out = document.getElementById("posterOut");
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 生成中…';
+        try {
+          const d = await apiPost("/api/media/poster", { paper_id: p.id });
+          const degBanner = d.degraded ? `<div class="g-card" style="border-left:3px solid #f59e0b;margin-bottom:8px;">⚠️ <b>降级提示：</b>${esc(d.degraded_reason || "当前未配置可用大模型 API Key，已自动生成基础版海报。")}</div>` : "";
+          out.innerHTML = `${degBanner}<img src="${esc(d.preview_url)}?t=${Date.now()}" alt="poster preview" style="width:100%;border-radius:12px;border:1px solid rgba(255,255,255,0.2);" />
+            <div class="g-row" style="margin-top:8px;">
+              <a class="g-btn emerald" href="${esc(d.download_url)}" download="${esc(d.filename)}">⬇ 下载 PDF（${esc(d.filename)}）</a>
+              <a class="g-btn ghost" href="${esc(d.view_url || d.download_url)}" target="_blank" rel="noopener">🔍 新标签预览</a></div>`;
+          st.textContent = d.degraded ? "已生成基础版 PDF 海报（配置 API Key 后可补全深度评审栏）。" : "PDF 海报已生成并触发下载。";
+          const a = document.createElement("a"); a.href = d.download_url; a.download = d.filename; document.body.appendChild(a); a.click(); a.remove();
+        } catch (err) { st.textContent = "生成失败：" + err.message; toast("海报生成失败：" + err.message, 5000); }
+        finally { btn.disabled = false; btn.innerHTML = "📄 生成并下载 PDF 海报"; }
+      });
+    }
+
+    // ---- 8. 解说视频 (+ Degradation Notice + Caption Display) ----
+    function renderVideo(body) {
+      const p = getPaper(); if (!p) { body.innerHTML = emptyFeedHtml(); bindReload(body); return; }
+      const vc = state.vidCfg;
+      const themes = { cyber_dark: "暗黑赛博", academic_minimal: "极简白板", neon_stream: "霓虹数据流", math_chalkboard: "数学黑板" };
+      body.innerHTML = `<div class="g-card">
+        <div class="g-row" style="justify-content:space-between;">
+          <strong>解说视频 · ${esc((p.title_zh || p.title).slice(0, 44))}</strong>
+          <div class="g-row"><button class="g-btn ghost" id="btnVidPrev">← 上一篇</button><button class="g-btn ghost" id="btnVidNext">下一篇 →</button></div>
+        </div>
+        ${paperHeadHtml(p)}
+        <div class="g-row" style="margin-top:10px;">
+          ${Object.entries(themes).map(([k, v]) => `<button class="g-chip ${vc.style === k ? "on" : ""}" data-vs="${k}">${v}</button>`).join("")}
+          <button class="g-chip ${vc.aspect === "9:16" ? "on" : ""}" data-va="9:16">9:16 竖屏</button>
+          <button class="g-chip ${vc.aspect === "16:9" ? "on" : ""}" data-va="16:9">16:9 横屏</button>
+          <button class="g-chip ${vc.speed === 1.5 ? "on" : ""}" data-vsp="1.5">1.5x</button>
+          <button class="g-chip ${vc.speed === 2 ? "on" : ""}" data-vsp="2">2.0x</button>
+          <button class="g-chip ${vc.voice_over ? "on" : ""}" id="btnVoice">${vc.voice_over ? "🔊 AI 配音开" : "🔇 AI 配音关"}</button>
+        </div>
+        <textarea class="g-textarea" id="vidPrompt" style="min-height:54px;margin-top:8px;">${esc(vc.customPrompt)}</textarea>
+        <div class="g-row" style="margin-top:8px;"><button class="g-btn emerald" id="btnMakeVid">🎬 采集论文原图并合成 MP4</button></div>
+        <div class="muted" id="vidSt" style="margin-top:8px;">自动抠取论文 PDF/HTML 原图 + 分镜文案 + 本机 ffmpeg 合成（无 API Key 自动降级为基础分镜）。</div>
+        <div id="vidOut" style="margin-top:10px;"></div></div>`;
+      body.querySelectorAll("[data-vs]").forEach(b => b.addEventListener("click", () => { vc.style = b.dataset.vs; renderVideo(body); }));
+      body.querySelectorAll("[data-va]").forEach(b => b.addEventListener("click", () => { vc.aspect = b.dataset.va; renderVideo(body); }));
+      body.querySelectorAll("[data-vsp]").forEach(b => b.addEventListener("click", () => { vc.speed = Number(b.dataset.vsp); renderVideo(body); }));
+      document.getElementById("btnVoice").addEventListener("click", () => { vc.voice_over = !vc.voice_over; renderVideo(body); });
+      document.getElementById("btnVidPrev").addEventListener("click", () => { state.paperIdx--; renderVideo(body); });
+      document.getElementById("btnVidNext").addEventListener("click", () => { state.paperIdx++; renderVideo(body); });
+      document.getElementById("btnMakeVid").addEventListener("click", async e => {
+        const btn = e.currentTarget, st = document.getElementById("vidSt"), out = document.getElementById("vidOut");
+        vc.customPrompt = document.getElementById("vidPrompt").value.trim();
+        btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 合成中…';
+        st.textContent = "正在提取论文原图并合成 MP4…";
+        try {
+          const d = await apiPost("/api/media/video", { paper_id: p.id, speed: vc.speed, style: vc.style, narrative: vc.narrative, aspect_ratio: vc.aspect, focus: vc.focus, custom_prompt: vc.customPrompt, voice_over: vc.voice_over });
+          const degBanner = d.degraded ? `<div class="g-card" style="border-left:3px solid #f59e0b;margin-bottom:8px;">⚠️ <b>降级提示：</b>${esc(d.degraded_reason || "已自动降级为基础版解说视频")}</div>` : "";
+          const matChips = (d.materials || []).slice(0, 6).map(m => `<span class="g-chip">${esc(m.caption || m.label || "论文图")}</span>`).join(" ");
+          out.innerHTML = `${degBanner}<video controls autoplay loop src="${esc(d.video_url)}?t=${Date.now()}" style="max-height:360px;max-width:100%;border-radius:12px;display:block;"></video>
+            <div class="g-row" style="margin-top:8px;"><a class="g-btn emerald" href="${esc(d.download_url || d.video_url)}" download="${esc(d.filename)}">⬇ 下载 MP4</a><span class="g-badge blue">素材 ${(d.materials || []).length} 张</span></div>
+            ${matChips ? `<div class="g-row" style="margin-top:6px;">${matChips}</div>` : ""}`;
+          st.textContent = `视频已生成：${d.video_title || ""}`;
+        } catch (err) { st.textContent = "生成失败：" + err.message; toast("视频生成失败：" + err.message, 5200); }
+        finally { btn.disabled = false; btn.innerHTML = "🎬 采集论文原图并合成 MP4"; }
+      });
+    }
+
+    // ---- 9. 邮箱推送 (Local Outbox + Auto-push + Gmail OAuth + SMTP) ----
+    async function renderEmail(body) {
+      const tok = claimRender();
+      let st = null, gmail = { client_configured: false, authorized: false, email: "", client_id: "" }, ap = { config: {}, pending: [], liked: [], history: [], channels: {}, next_run: "" };
+      try { [st, gmail, ap] = await Promise.all([apiGet("/api/email/status"), apiGet("/api/gmail/status"), apiGet("/api/email/auto-push")]); } catch (e) {}
+      if (!renderAlive(tok)) return;
+      const p = getPaper(), ready = st && st.ready, apCfg = ap.config || {}, apChan = ap.channels || {};
+      const apChanLabel = c => ({ gmail: "Gmail 收件箱", local: "本机收件箱（免 SMTP）", smtp: "SMTP 发信" }[c] || c);
+      body.innerHTML = `
+        <div class="g-card" style="border-left:3px solid #34d399;">
+          <div class="g-row" style="justify-content:space-between;"><strong>📬 免配置本机收件箱（无需 SMTP / 授权码）</strong><span class="g-badge">开箱即用</span></div>
+          <div class="muted" style="margin-top:6px;">支持把单篇论文或整份日报（含 PDF 附件）直接写入本机收件箱，App 内一键预览或下载 .eml。</div>
+          <div class="g-row" style="margin-top:10px;">
+            ${p ? `<button class="g-btn emerald" id="btnLocalCur">📬 推送当前论文到本机收件箱</button>` : ""}
+            <button class="g-btn" id="btnLocalDigest">📰 推送最新日报到本机收件箱</button>
+            <button class="g-btn ghost" id="btnLocalTest">🧪 本机测试</button>
+            <button class="g-btn ghost" id="btnLocalRefresh">🔄 刷新</button>
+          </div>
+          <div id="localOut" style="margin-top:8px;"></div>
+          <div id="localList" style="margin-top:8px;"></div>
+        </div>
+        <div class="g-card" style="border-left:3px solid #a78bfa;">
+          <div class="g-row" style="justify-content:space-between;"><strong>自动投送 · 点赞论文自动入箱</strong>
+            <span class="g-badge ${apCfg.enabled ? "" : "amber"}">${apCfg.enabled ? (apCfg.mode === "on_like" ? "点赞即发" : "每天定时") : "未开启"}</span></div>
+          <div class="g-row" style="margin-top:8px;">
+            <label class="muted"><input type="checkbox" id="apEnabled" ${apCfg.enabled ? "checked" : ""} /> 开启自动投送</label>
+            <label class="muted"><input type="checkbox" id="apPdf" ${apCfg.attach_pdf !== false ? "checked" : ""} /> 附带 PDF</label>
+            <select class="g-select" id="apChannel" style="width:200px;">${["local", "smtp", "gmail"].map(c => `<option value="${c}" ${apCfg.channel === c ? "selected" : ""}>${apChanLabel(c)}${apChan[c] && apChan[c].ready ? " ✅" : " ⚠️"}</option>`).join("")}</select>
+            <select class="g-select" id="apMode" style="width:170px;"><option value="daily" ${apCfg.mode === "daily" ? "selected" : ""}>每天定时汇总</option><option value="on_like" ${apCfg.mode === "on_like" ? "selected" : ""}>点赞后立刻投送</option></select>
+            <input class="g-input" id="apHour" type="number" min="0" max="23" value="${apCfg.hour ?? 8}" style="width:66px;" /> :
+            <input class="g-input" id="apMinute" type="number" min="0" max="59" value="${apCfg.minute ?? 30}" style="width:66px;" />
+          </div>
+          <div class="g-row" style="margin-top:10px;">
+            <button class="g-btn" id="btnApSave">💾 保存自动投送</button>
+            <button class="g-btn emerald" id="btnApRun">🚀 立即投送待发（${(ap.pending || []).length}）</button>
+          </div>
+          <div id="apOut" style="margin-top:8px;"></div>
+        </div>
+        <details class="g-details" open>
+          <summary>SMTP 正规邮箱推送（${ready ? "✅ 已就绪" : "⚠️ 未配置完整"}）</summary>
+          <div class="g-card" style="margin-top:8px;">
+            <div class="kv">SMTP：<b>${esc(st ? st.host || "未填" : "—")}</b>:${esc(st ? st.port : "—")} · 发件：<b>${esc(st ? st.username || "未填" : "—")}</b> · 收件：<b>${esc(st ? st.to_email || "未填" : "—")}</b> · 授权码：<b>${st && st.has_password ? "已保存" : "未填"}</b></div>
+            <div class="g-row" style="margin-top:10px;">
+              ${p ? `<button class="g-btn emerald" id="btnMailCur">✉️ SMTP 推送当前论文</button>` : ""}
+              <button class="g-btn" id="btnMailDigest">📰 SMTP 推送最新日报</button>
+              <button class="g-btn ghost" id="btnMailTest">🧪 测试邮件</button>
+              <button class="g-btn ghost" id="btnMailDiag">🔌 诊断连接</button>
+              <button class="g-btn ghost" id="btnMailGoSettings">⚙ 去配置</button>
+            </div>
+            <div id="mailDiag" style="margin-top:8px;"></div>
+            <div id="mailOut" style="margin-top:8px;"></div>
+          </div>
+        </details>
+        <details class="g-details">
+          <summary>Gmail 官方 OAuth API 推送（${gmail.authorized ? "✅ " + esc(gmail.email) : "未授权"}）</summary>
+          <div class="g-card" style="margin-top:8px;">
+            <div class="g-row">
+              <input class="g-input" id="gmClientId" placeholder="Google OAuth Client ID" value="${esc(gmail.client_id || "")}" style="flex:1;" />
+              <input class="g-input" id="gmClientSecret" type="password" placeholder="${gmail.client_configured ? "已保存（留空不变）" : "Client Secret"}" style="flex:1;" />
+            </div>
+            <div class="g-row" style="margin-top:8px;">
+              <button class="g-btn ghost" id="btnGmSave">💾 保存凭据</button>
+              <button class="g-btn amber" id="btnGmAuth">🔗 授权 Gmail</button>
+              <button class="g-btn ghost" id="btnGmLogout">断开</button>
+              ${p ? `<button class="g-btn" id="btnGmSend">📨 推当前论文到 Gmail</button>` : ""}
+              <button class="g-btn ghost" id="btnGmTest">🧪 测试</button>
+            </div>
+            <div id="gmOut" style="margin-top:8px;"></div>
+          </div>
+        </details>`;
+
+      const localOut = document.getElementById("localOut"), localList = document.getElementById("localList");
+      const loadOutbox = async () => {
+        try {
+          const d = await apiGet("/api/email/outbox"), items = d.items || [];
+          localList.innerHTML = items.length ? items.slice(0, 12).map(m => `<div class="g-card" style="margin-top:6px;">
+            <div class="g-row" style="justify-content:space-between;"><strong>${esc((m.subject || "").slice(0, 64))}</strong><span class="muted">${esc(m.created_at)}</span></div>
+            <div class="muted" style="margin-top:4px;">附件：${(m.attachments || []).length ? esc(m.attachments.map(a => a.name).join("、")) : "无"}</div>
+            <div class="g-row" style="margin-top:6px;">
+              <a class="g-btn ghost" href="/api/email/outbox/${encodeURIComponent(m.id)}/html" target="_blank" rel="noopener">👁 打开邮件</a>
+              <a class="g-btn ghost" href="/api/email/outbox/${encodeURIComponent(m.id)}/eml" download>⬇ 下载 .eml</a></div></div>`).join("") : '<div class="muted">收件箱为空。</div>';
+        } catch (err) { localList.innerHTML = `<div class="muted" style="color:#fca5a5;">读取失败：${esc(err.message)}</div>`; }
+      };
+      loadOutbox();
+      const bLC = document.getElementById("btnLocalCur");
+      if (bLC && p) bLC.addEventListener("click", async () => {
+        try { const d = await apiPost("/api/email/send-local", { paper_id: p.id, attach_pdf: true }); localOut.innerHTML = `<div class="muted" style="color:#6ee7b7;">✅ 已写入本机收件箱${d.pdf_attached ? "（含 PDF）" : ""}</div>`; loadOutbox(); }
+        catch (e) { localOut.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; }
+      });
+      document.getElementById("btnLocalDigest").addEventListener("click", async () => {
+        try {
+          const dates = (await apiGet("/api/digests")).dates || []; if (!dates.length) throw new Error("还没有日报，请先生成一次日报");
+          const d = await apiPost("/api/email/digest-local", { date: dates[0].date, attach_pdfs: true });
+          localOut.innerHTML = `<div class="muted" style="color:#6ee7b7;">✅ 整份日报已写入本机收件箱（附 ${d.pdf_count} 个 PDF）</div>`; loadOutbox();
+        } catch (e) { localOut.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; }
+      });
+      document.getElementById("btnLocalTest").addEventListener("click", async () => {
+        try { await apiPost("/api/email/test-local", {}); localOut.innerHTML = '<div class="muted" style="color:#6ee7b7;">✅ 测试邮件已写入本机收件箱</div>'; loadOutbox(); }
+        catch (e) { localOut.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; }
+      });
+      document.getElementById("btnLocalRefresh").addEventListener("click", loadOutbox);
+
+      document.getElementById("btnApSave").addEventListener("click", async () => {
+        try {
+          await apiPost("/api/email/auto-push/config", {
+            enabled: document.getElementById("apEnabled").checked, channel: document.getElementById("apChannel").value,
+            mode: document.getElementById("apMode").value, hour: parseInt(document.getElementById("apHour").value, 10) || 0,
+            minute: parseInt(document.getElementById("apMinute").value, 10) || 0, attach_pdf: document.getElementById("apPdf").checked, max_papers: 8
+          });
+          toast("自动投送设置已保存"); renderEmail(body);
+        } catch (e) { toast("保存失败：" + e.message, 4200); }
+      });
+      document.getElementById("btnApRun").addEventListener("click", async () => {
+        try { const d = await apiPost("/api/email/auto-push/run", { channel: document.getElementById("apChannel").value, attach_pdf: document.getElementById("apPdf").checked });
+          document.getElementById("apOut").innerHTML = `<div class="muted">${d.status === "ok" ? "✅ 已投送 " + d.count + " 篇" : esc(d.error || d.detail || "未投送")}</div>`;
+        } catch (e) { document.getElementById("apOut").innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; }
+      });
+
+      const out = document.getElementById("mailOut");
+      const showReport = d => {
+        const failed = (d.delivery && d.delivery.failed) || [], notes = (d.delivery && d.delivery.notes) || [];
+        out.innerHTML = `<div class="g-card" style="border-left:3px solid ${d.status === "ok" ? "#34d399" : "#f87171"};">
+          <strong>${d.status === "ok" ? "✅ 发送成功" : "❌ 发送失败"}</strong>
+          ${failed.map(f => `<div class="muted" style="color:#fca5a5;">${esc(f.channel)}: ${esc(f.error)}</div>`).join("")}
+          ${notes.map(n => `<div class="muted" style="color:#fbbf24;">${esc(n)}</div>`).join("")}</div>`;
+      };
+      const bMC = document.getElementById("btnMailCur");
+      if (bMC && p) bMC.addEventListener("click", async () => { try { showReport(await apiPost("/api/email/send", { paper_id: p.id, attach_pdf: true })); } catch (e) { out.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; } });
+      document.getElementById("btnMailDigest").addEventListener("click", async () => {
+        try { const dates = (await apiGet("/api/digests")).dates || []; if (!dates.length) throw new Error("暂无日报"); showReport(await apiPost("/api/email/digest", { date: dates[0].date, attach_pdfs: true })); }
+        catch (e) { out.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; }
+      });
+      document.getElementById("btnMailTest").addEventListener("click", async () => { try { showReport(await apiPost("/api/email/test", {})); } catch (e) { out.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; } });
+      document.getElementById("btnMailDiag").addEventListener("click", async () => {
+        try { const dg = await apiGet("/api/email/diagnose"); document.getElementById("mailDiag").innerHTML = `<div class="muted">${dg.ok ? "✅ SMTP 连通且登录正常" : "❌ " + esc((dg.steps || []).map(s => s.error).filter(Boolean).join("；") || dg.hint)}</div>`; }
+        catch (e) { document.getElementById("mailDiag").innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; }
+      });
+      document.getElementById("btnMailGoSettings").addEventListener("click", () => { state.sheetKey = "settings"; renderSheet(); });
+
+      const gmOut = document.getElementById("gmOut");
+      document.getElementById("btnGmSave").addEventListener("click", async () => {
+        try { await apiPost("/api/gmail/config", { client_id: document.getElementById("gmClientId").value.trim(), client_secret: document.getElementById("gmClientSecret").value.trim() }); gmOut.innerHTML = '<div class="muted" style="color:#6ee7b7;">✅ 凭据已保存</div>'; }
+        catch (e) { gmOut.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; }
+      });
+      document.getElementById("btnGmAuth").addEventListener("click", async () => {
+        try {
+          const d = await apiGet("/api/gmail/auth-url");
+          let opened = false;
+          try { const w = window.open(d.url, "_blank", "noopener"); if (w) opened = true; } catch (e) {}
+          if (!opened) { try { const r = await apiPost("/api/open-url", { url: d.url }); opened = !!(r && r.opened); } catch (e) {} }
+          gmOut.innerHTML = `<div class="g-card"><strong>${opened ? "已打开 Google 授权页" : "请点击下方链接完成授权"}</strong>
+            <div class="g-row" style="margin-top:8px;"><a class="g-btn ghost" href="${esc(d.url)}" target="_blank" rel="noopener">🔗 打开授权页</a></div></div>`;
+        } catch (e) { gmOut.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; }
+      });
+      document.getElementById("btnGmLogout").addEventListener("click", async () => { try { await apiPost("/api/gmail/logout", {}); renderEmail(body); } catch (e) { toast(e.message); } });
+      document.getElementById("btnGmTest").addEventListener("click", async () => { try { await apiPost("/api/gmail/test", { deliver_to_inbox: true }); gmOut.innerHTML = '<div class="muted" style="color:#6ee7b7;">✅ Gmail 测试成功</div>'; } catch (e) { gmOut.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; } });
+      const bGS = document.getElementById("btnGmSend");
+      if (bGS && p) bGS.addEventListener("click", async () => { try { await apiPost("/api/gmail/send", { paper_id: p.id, attach_pdf: true, deliver_to_inbox: true }); gmOut.innerHTML = '<div class="muted" style="color:#6ee7b7;">✅ 已推到 Gmail</div>'; } catch (e) { gmOut.innerHTML = `<div class="muted" style="color:#fca5a5;">${esc(e.message)}</div>`; } });
+    }
+
+    // ---- 10. 实时笔记 (Cross-device fetch + flush draft on switch/close) ----
+    async function renderNotes(body) {
+      const tok = claimRender();
+      const p = getPaper(); if (!p) { body.innerHTML = emptyFeedHtml(); bindReload(body); return; }
+      const initialVal = state.noteDrafts[p.id] !== undefined ? state.noteDrafts[p.id] : (state.notes[p.id] || "");
+      body.innerHTML = `<div class="g-card">
+        <div class="g-row" style="justify-content:space-between;">
+          <strong>实时笔记 · ${esc((p.title_zh || p.title).slice(0, 44))}</strong>
+          <div class="g-row"><button class="g-btn ghost" id="btnNotePrev">← 上一篇</button><button class="g-btn ghost" id="btnNoteNext">下一篇 →</button></div>
+        </div>
+        ${paperHeadHtml(p)}
+        <textarea class="g-textarea" id="noteEdit" style="min-height:180px;margin-top:10px;" placeholder="边读边记，自动同步到本机与手机端…">${esc(initialVal)}</textarea>
+        <div class="g-row" style="margin-top:8px;">
+          <button class="g-btn emerald" id="btnNoteSave">💾 立即同步保存</button>
+          <span class="muted" id="noteSt">正在从本机加载最新笔记…</span>
+        </div></div>`;
+      const editEl = document.getElementById("noteEdit"), stEl = document.getElementById("noteSt");
+      let dirty = false, timer = null;
+      const save = async () => {
+        clearTimeout(timer);
+        if (!dirty && state.noteDrafts[p.id] === undefined) return;
+        const v = editEl.value; state.notes[p.id] = v; delete state.noteDrafts[p.id]; dirty = false;
+        try { await apiPost(`/api/notes/${encodeURIComponent(p.id)}`, { note: v }); if (document.body.contains(stEl)) stEl.textContent = "已同步 " + new Date().toLocaleTimeString(); }
+        catch (e) { if (document.body.contains(stEl)) stEl.textContent = "同步失败：" + e.message; }
+      };
+      state.activeNoteFlush = save;
+      editEl.addEventListener("input", () => { dirty = true; state.noteDrafts[p.id] = editEl.value; clearTimeout(timer); timer = setTimeout(save, 1000); });
+      document.getElementById("btnNoteSave").addEventListener("click", () => { dirty = true; save(); });
+      document.getElementById("btnNotePrev").addEventListener("click", async () => { await save(); state.paperIdx--; renderNotes(body); });
+      document.getElementById("btnNoteNext").addEventListener("click", async () => { await save(); state.paperIdx++; renderNotes(body); });
+      try {
+        const latest = await apiGet(`/api/notes/${encodeURIComponent(p.id)}`);
+        if (!renderAlive(tok)) return;
+        if (!dirty && latest && typeof latest.note === "string") { state.notes[p.id] = latest.note; editEl.value = latest.note; }
+        stEl.textContent = latest && latest.updated_at ? `已加载最新同步（${latest.updated_at}）` : "输入后 1 秒自动同步保存";
+      } catch (e) { if (renderAlive(tok)) stEl.textContent = "输入后 1 秒自动同步保存"; }
+    }
+
+    // ---- 11. 评论区 (Full Local Per-Paper Comments + Fixed Cloud Replies) ----
+    async function renderComments(body) {
+      const tok = claimRender();
+      let cfg = { base: "", edition: "ai" };
+      try { cfg = Object.assign(cfg, await apiGet("/api/comment-config")); } catch (e) {}
+      if (!renderAlive(tok)) return;
+      const hasCloud = Boolean((cfg.base || "").trim());
+      if (!hasCloud) state.commentTab = "local";
+
+      const tabsHtml = `<div class="g-row" style="margin-bottom:10px;">
+        <button class="g-chip ${state.commentTab === "local" ? "on" : ""}" id="tabLocalCm">💬 本机专属论文评论区</button>
+        ${hasCloud ? `<button class="g-chip ${state.commentTab === "cloud" ? "on" : ""}" id="tabCloudCm">🌐 云端共享评论区</button>` : `<span class="muted">（在 .env 配置 COMMENT_API_BASE 可额外开启云端共享评论区）</span>`}
+      </div>`;
+
+      if (state.commentTab === "local") {
+        const p = getPaper();
+        if (!p) { body.innerHTML = tabsHtml + emptyFeedHtml(); bindReload(body); bindCmTabs(body); return; }
+        let rec = { comments: [] };
+        try { rec = await apiGet(`/api/notes/${encodeURIComponent(p.id)}`); } catch (e) {}
+        if (!renderAlive(tok)) return;
+        const list = rec.comments || [];
+        body.innerHTML = tabsHtml + `<div class="g-card">
+          <div class="g-row" style="justify-content:space-between;">
+            <strong>每篇论文专属评论区（本机同步）</strong>
+            <div class="g-row"><button class="g-btn ghost" id="btnCmPrev">← 上一篇</button><button class="g-btn ghost" id="btnCmNext">下一篇 →</button></div>
+          </div>
+          ${paperHeadHtml(p)}
+          <div style="margin:12px 0;">
+            ${list.length ? list.map(c => `<div class="g-card" style="padding:10px 12px;margin-bottom:6px;">
+              <div class="g-row" style="justify-content:space-between;"><strong>${esc(c.author || "我")}</strong>
+                <span class="g-row"><span class="muted">${esc(c.created_at || "")}</span>
+                <button class="g-btn ghost" data-del-cm="${esc(c.id)}" style="padding:3px 8px;font-size:11.5px;">删除</button></span></div>
+              <div style="margin-top:4px;">${renderLatex(c.content || "")}</div></div>`).join("") : '<div class="muted">这篇论文还没有本机评论，写下你的第一条研读锐评吧。</div>'}
+          </div>
+          <div class="g-row" style="gap:8px;">
+            <input class="g-input" id="locCmAuthor" placeholder="署名" value="${esc(localStorage.getItem("adp_nick") || "我")}" style="width:120px;" />
+            <input class="g-input" id="locCmText" placeholder="写下对这篇论文的评论或疑问（支持 LaTeX 公式）…" style="flex:1;" />
+            <button class="g-btn emerald" id="btnLocCmSend">发表</button>
+          </div></div>`;
+        bindCmTabs(body);
+        document.getElementById("btnCmPrev").addEventListener("click", () => { state.paperIdx--; renderComments(body); });
+        document.getElementById("btnCmNext").addEventListener("click", () => { state.paperIdx++; renderComments(body); });
+        document.getElementById("btnLocCmSend").addEventListener("click", async () => {
+          const txt = document.getElementById("locCmText").value.trim(); if (!txt) return;
+          const author = document.getElementById("locCmAuthor").value.trim() || "我";
+          localStorage.setItem("adp_nick", author);
+          try { await apiPost(`/api/notes/${encodeURIComponent(p.id)}/comments`, { author, content: txt }); toast("评论已保存并同步"); renderComments(body); }
+          catch (e) { toast("发布失败：" + e.message, 4000); }
+        });
+        body.querySelectorAll("[data-del-cm]").forEach(btn => btn.addEventListener("click", async () => {
+          try { await apiDelete(`/api/notes/${encodeURIComponent(p.id)}/comments/${encodeURIComponent(btn.dataset.delCm)}`); toast("已删除评论"); renderComments(body); }
+          catch (e) { toast("删除失败：" + e.message, 4000); }
+        }));
+        return;
+      }
+      await renderCloudComments(body, tabsHtml, cfg.base.replace(/\/$/, ""), cfg.edition || "ai", tok);
+    }
+    function bindCmTabs(body) {
+      const l = document.getElementById("tabLocalCm"); if (l) l.addEventListener("click", () => { state.commentTab = "local"; renderComments(body); });
+      const c = document.getElementById("tabCloudCm"); if (c) c.addEventListener("click", () => { state.commentTab = "cloud"; renderComments(body); });
+    }
+    async function renderCloudComments(body, tabsHtml, base, edition, tok) {
+      const dev = (() => { let d = localStorage.getItem("adp_dev"); if (!d) { d = "dev-" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("adp_dev", d); } return d; })();
+      if (state.cmPaperId) {
+        const paperId = state.cmPaperId, ptitle = state.cmPaperTitle || paperId;
+        let items = [], total = 0, topics = [];
+        try {
+          const [r1, r2] = await Promise.all([
+            fetch(`${base}/api/v1/comments?paper_id=${encodeURIComponent(paperId)}&edition=${encodeURIComponent(edition)}&sort=${state.cmSort}&page=1&page_size=50`).then(r => r.json()),
+            fetch(`${base}/api/v1/topics?edition=${encodeURIComponent(edition)}`).then(r => r.json())
+          ]);
+          items = r1.items || []; total = r1.total || 0; topics = r2.topics || [];
+        } catch (e) { toast("云端评论服务不可达：" + e.message); }
+        if (!renderAlive(tok)) return;
+        const kids = {}; items.filter(c => c.parent_id).forEach(c => { (kids[c.parent_id] = kids[c.parent_id] || []).push(c); });
+        const roots = items.filter(c => !c.parent_id);
+        const card = (c, depth) => `<div class="g-card" style="padding:8px 12px;margin-bottom:6px;${depth ? "margin-left:" + (depth * 16) + "px;border-left:2px solid rgba(125,211,252,.35);" : ""}">
+          <div class="g-row" style="justify-content:space-between;"><strong>${esc(c.nickname)}</strong><span class="muted">${esc((c.created_at || "").slice(5, 16))}</span></div>
+          <div style="margin-top:4px;">${renderLatex(c.content)}</div>
+          <div class="g-row" style="margin-top:6px;">
+            <button class="g-btn ghost" data-clike="${c.id}">👍 ${c.likes}</button>
+            ${depth < 2 ? `<button class="g-btn ghost" data-creply="${c.id}">↩ 回复</button>` : ""}
+            <button class="g-btn ghost" data-creport="${c.id}">🚩 举报</button>
+          </div>${(kids[c.id] || []).map(k => card(k, depth + 1)).join("")}</div>`;
+        body.innerHTML = tabsHtml + `<div class="g-card">
+          <div class="g-row" style="justify-content:space-between;"><button class="g-btn ghost" id="btnCmBack">← 返回列表</button><span class="muted">共 ${total} 条</span></div>
+          <div style="margin:8px 0;"><strong>${esc(ptitle.slice(0, 120))}</strong></div>
+          <div>${roots.map(c => card(c, 0)).join("") || '<div class="muted">暂无评论</div>'}</div>
+          <div class="g-row" style="margin-top:10px;">
+            <input class="g-input" id="cmNick" placeholder="昵称" value="${esc(localStorage.getItem("adp_nick") || "")}" style="width:110px;" />
+            <select class="g-select" id="cmTopicSel" style="width:130px;"><option value="">不选标签</option>${topics.map(t => `<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join("")}</select>
+            <input class="g-input" id="cmIn" placeholder="说说这篇论文…" style="flex:1;" />
+            <button class="g-btn" id="btnCmSend">发送</button>
+          </div></div>`;
+        bindCmTabs(body);
+        document.getElementById("btnCmBack").addEventListener("click", () => { state.cmPaperId = null; renderComments(body); });
+        body.querySelectorAll("[data-creply]").forEach(el => el.addEventListener("click", () => {
+          const parentId = Number(el.getAttribute("data-creply"));
+          const old = document.getElementById("cmReplyBox"); if (old) old.remove();
+          const box = document.createElement("div"); box.id = "cmReplyBox"; box.className = "g-card";
+          box.innerHTML = `<div class="muted" style="margin-bottom:6px;">回复 #${parentId}</div><div class="g-row"><input class="g-input" id="cmReplyIn" placeholder="写下你的回复…" style="flex:1;" /><button class="g-btn" id="cmReplySend">回复</button></div>`;
+          el.closest(".g-card").appendChild(box);
+          box.querySelector("#cmReplySend").addEventListener("click", async () => {
+            const v = box.querySelector("#cmReplyIn").value.trim(); if (!v) return;
+            const nick = (document.getElementById("cmNick").value || localStorage.getItem("adp_nick") || "").trim() || "匿名";
+            localStorage.setItem("adp_nick", nick);
+            try {
+              const r = await fetch(base + "/api/v1/comments", { method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ paper_id: paperId, paper_title: ptitle, edition, nickname: nick, content: v, device_id: dev, parent_id: parentId }) });
+              const d = await r.json(); if (!r.ok) throw new Error(d.detail || "回复失败");
+              toast("已回复"); renderComments(body);
+            } catch (e) { toast("回复失败：" + e.message, 4000); }
+          });
+        }));
+        body.querySelectorAll("[data-clike]").forEach(el => el.addEventListener("click", async () => {
+          try { const r = await fetch(`${base}/api/v1/comments/${el.dataset.clike}/like`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device_id: dev }) });
+            const d = await r.json(); if (!r.ok) throw new Error(d.detail || "点赞失败"); el.textContent = "👍 " + d.likes; }
+          catch (e) { toast(e.message); }
+        }));
+        body.querySelectorAll("[data-creport]").forEach(el => el.addEventListener("click", async () => {
+          try { const r = await fetch(`${base}/api/v1/comments/${el.dataset.creport}/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "用户举报", device_id: dev }) });
+            const d = await r.json(); if (!r.ok) throw new Error(d.detail || "举报失败"); toast(d.duplicate ? "你已举报过该评论" : "已举报"); }
+          catch (e) { toast(e.message); }
+        }));
+        document.getElementById("btnCmSend").addEventListener("click", async () => {
+          const v = document.getElementById("cmIn").value.trim(); if (!v) return;
+          const nick = document.getElementById("cmNick").value.trim() || "匿名"; localStorage.setItem("adp_nick", nick);
+          try {
+            const r = await fetch(base + "/api/v1/comments", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ paper_id: paperId, paper_title: ptitle, edition, topic: document.getElementById("cmTopicSel").value, nickname: nick, content: v, device_id: dev }) });
+            const d = await r.json(); if (!r.ok) throw new Error(d.detail || "发布失败");
+            toast("已发布"); renderComments(body);
+          } catch (e) { toast("发布失败：" + e.message, 4000); }
+        });
+        return;
+      }
+      // ---- 方向标签 + 论文列表（带评论数 / 更新时间 / 刷新）----
+      let stats = [], health = { papers: 0, last_ingest: {} };
+      try {
+        const [rs, rh] = await Promise.all([
+          fetch(`${base}/api/v1/topics/stats?edition=${encodeURIComponent(edition)}`).then(r => r.json()),
+          fetch(`${base}/api/v1/health`).then(r => r.json())
+        ]);
+        stats = rs.topics || []; health = rh || {};
+      } catch (e) {}
+      if (!renderAlive(tok)) return;
+      const sel = state.cmTopic || "";
+      let data = { items: [], total: 0 };
+      try {
+        const q = new URLSearchParams({ edition, page: String(state.cmPage || 1), page_size: "20" });
+        if (sel) q.set("topic", sel);
+        data = await (await fetch(`${base}/api/v1/papers?${q.toString()}`)).json();
+      } catch (e) { toast("云端论文库不可达：" + e.message, 4000); }
+      if (!renderAlive(tok)) return;
+
+      const updAt = (health.last_ingest && health.last_ingest.at) || "尚未抓取";
+      const chips = ['<button class="g-chip' + (sel ? "" : " on") + '" data-cm-topic="">全部</button>']
+        .concat(stats.map(s => `<button class="g-chip${sel === s.slug ? " on" : ""}" data-cm-topic="${esc(s.slug)}">${esc(s.name)}${s.papers ? " · " + s.papers : ""}</button>`))
+        .join("");
+
+      body.innerHTML = tabsHtml + `<div class="g-card">
+        <div class="g-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <strong>按研究方向找论文讨论 · 共 ${data.total || 0} 篇</strong>
+          <span class="g-row" style="gap:8px;">
+            <span class="muted">论文库更新：${esc(updAt)}</span>
+            <button class="g-btn ghost" id="btnCmRefresh">🔄 刷新论文库</button>
+          </span>
+        </div>
+        <div class="g-row" style="gap:6px;flex-wrap:wrap;margin:10px 0 8px;">${chips}</div>
+        <div>${(data.items || []).map(p => `
+          <div class="g-card" style="cursor:pointer;" data-open-cm="${esc(p.id)}" data-title="${esc(p.title || "")}">
+            <div class="g-row" style="justify-content:space-between;gap:10px;">
+              <strong style="flex:1;">${esc((p.title || "").slice(0, 110))}</strong>
+              <span class="muted" style="white-space:nowrap;">💬 ${p.comment_count || 0}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">${esc((p.published || "").slice(0, 10))}${(p.topics || []).length ? " · " + p.topics.map(esc).join(" / ") : ""}</div>
+          </div>`).join("") || '<div class="muted">这个方向下暂时没有论文。服务器每 6 小时自动抓一次，也可以点上面的「刷新论文库」。</div>'}
+        </div>
+        <div class="g-row" style="justify-content:space-between;margin-top:10px;">
+          <button class="g-btn ghost" id="cmPrevPg" ${((state.cmPage || 1) <= 1) ? "disabled" : ""}>← 上一页</button>
+          <span class="muted">第 ${state.cmPage || 1} 页</span>
+          <button class="g-btn ghost" id="cmNextPg" ${((data.items || []).length < 20) ? "disabled" : ""}>下一页 →</button>
+        </div>
+      </div>`;
+
+      bindCmTabs(body);
+      body.querySelectorAll("[data-cm-topic]").forEach(el => el.addEventListener("click", () => {
+        state.cmTopic = el.getAttribute("data-cm-topic"); state.cmPage = 1; renderComments(body);
+      }));
+      body.querySelectorAll("[data-open-cm]").forEach(el => el.addEventListener("click", () => {
+        state.cmPaperId = el.dataset.openCm; state.cmPaperTitle = el.dataset.title; renderComments(body);
+      }));
+      const pp = document.getElementById("cmPrevPg"); if (pp) pp.addEventListener("click", () => { state.cmPage = Math.max(1, (state.cmPage || 1) - 1); renderComments(body); });
+      const np = document.getElementById("cmNextPg"); if (np) np.addEventListener("click", () => { state.cmPage = (state.cmPage || 1) + 1; renderComments(body); });
+      const rf = document.getElementById("btnCmRefresh");
+      if (rf) rf.addEventListener("click", async () => {
+        rf.textContent = "刷新中…";
+        try {
+          const r = await fetch(`${base}/api/v1/papers/refresh?edition=${encodeURIComponent(edition)}`, { method: "POST" }).then(x => x.json());
+          toast(r.skipped ? `刚更新过，${r.next_allowed_in} 秒后可再试` : `已刷新：抓取 ${(r.result && r.result.fetched) || 0} 篇`);
+          renderComments(body);
+        } catch (e) { toast("刷新失败：" + e.message); rf.textContent = "🔄 刷新论文库"; }
+      });
+    }
+
+    // ---- 12. 全网热榜 ----
+    function renderBuzz(body) {
+      const tok = claimRender();
+      body.innerHTML = `<div class="g-card">
+        <div class="g-row" style="justify-content:space-between;"><strong>全网热榜 · Hugging Face Daily Papers & Emergent Mind</strong><button class="g-btn" id="btnBuzz">🔄 刷新实时热榜</button></div>
+        ${state.buzzNotice ? `<div class="g-card" style="border-left:3px solid #f59e0b;margin-top:8px;">${esc(state.buzzNotice)}</div>` : ""}
+        <div style="margin-top:10px;">${state.buzzItems.length ? state.buzzItems.map(b => `<div class="g-card">
+          <a href="${esc(b.url || "https://huggingface.co/papers")}" target="_blank" rel="noopener" style="color:#7dd3fc;text-decoration:none;font-weight:600;">${esc(b.title)} ↗</a>
+          <div class="muted" style="margin-top:4px;">${esc(b.source || "")}${b.upvotes ? " · 👍 " + esc(b.upvotes) : ""}</div>
+          <div class="muted" style="color:#e2e8f0;margin-top:4px;">${esc(b.summary || "")}</div></div>`).join("")
+          : (state.buzzLoading ? '<div class="muted"><span class="spinner"></span> 正在拉取实时热榜…</div>' : '<div class="muted">点击上方按钮刷新热榜。</div>')}</div></div>`;
+      const load = async () => {
+        if (state.buzzLoading) return; state.buzzLoading = true;
+        try { const d = await apiGet("/api/buzz"); state.buzzItems = d.items || []; state.buzzNotice = d.notice || ""; state.buzzSources = d.sources_status || null; }
+        catch (e) { state.buzzNotice = "拉取失败：" + e.message; }
+        state.buzzLoading = false; if (renderAlive(tok)) renderBuzz(body);
+      };
+      document.getElementById("btnBuzz").addEventListener("click", load);
+      if (!state.buzzItems.length && !state.buzzNotice) load();
+    }
+
+    // ---- 13. 新点子查重 ----
+    function renderIdea(body) {
+      const tok = claimRender();
+      body.innerHTML = `<div class="g-card"><strong>新点子查重 · arXiv + Semantic Scholar 语义对比</strong>
+        <textarea class="g-textarea" id="ideaIn" style="min-height:84px;margin-top:8px;" placeholder="支持中英文输入你的研究新点子或核心假设…">${esc(state.ideaInput || "")}</textarea>
+        <div class="g-row" style="margin-top:8px;"><button class="g-btn emerald" id="btnIdea">🔍 开始新颖性查重</button></div>
+        <div style="margin-top:10px;">${state.ideaData ? ideaReportHtml(state.ideaData) : ""}</div></div>`;
+      document.getElementById("btnIdea").addEventListener("click", async () => {
+        const q = document.getElementById("ideaIn").value.trim(); if (!q) return;
+        state.ideaInput = q; const btn = document.getElementById("btnIdea"); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 检索对比中…';
+        try { state.ideaData = await apiPost("/api/idea-check", { idea: q }); toast(state.ideaData.upstream_unavailable ? "上游文献源暂不可用" : (state.ideaData.degraded ? "已生成离线降级报告" : "查重完成")); }
+        catch (e) { toast("查重失败：" + e.message, 4200); }
+        finally { btn.disabled = false; btn.innerHTML = "🔍 开始新颖性查重"; if (renderAlive(tok)) renderIdea(body); }
+      });
+    }
+    function ideaReportHtml(d) {
+      const unavail = !!d.upstream_unavailable || d.overlap_risk_score == null;
+      const risk = unavail ? null : Math.max(0, Math.min(100, Number(d.overlap_risk_score) || 0));
+      const lvl = unavail ? "amber" : (risk >= 60 ? "red" : risk >= 30 ? "amber" : "");
+      return `<div class="g-card">
+        ${d.degraded ? `<div class="muted" style="color:#fcd34d;margin-bottom:6px;">⚠️ 降级模式：${esc(d.degraded_reason || "未配置 LLM")}</div>` : ""}
+        <div class="g-row" style="justify-content:space-between;"><strong>撞车风险评估</strong><span class="g-badge ${lvl}">${unavail ? "上游不可用 / 无法判断" : risk + "/100"}</span></div>
+        <div class="muted" style="margin-top:8px;">${renderLatex(d.verdict || "")}</div></div>
+        ${(d.closest_papers || []).map(p => `<div class="g-card"><strong>${esc(p.title || p.paper_id)}</strong>
+          <div class="muted" style="margin-top:4px;">${renderLatex(p.their_approach || "")}</div>
+          <div class="muted" style="color:#cbd5e1;">重叠：${renderLatex(p.overlap_with_idea || "")}</div>
+          <div class="muted" style="color:#a7f3d0;">差异：${renderLatex(p.key_difference || "")}</div>
+          <div class="g-row" style="margin-top:6px;">${p.url ? `<a class="g-chip" href="${esc(p.url)}" target="_blank" rel="noopener">打开论文 ↗</a>` : ""}</div></div>`).join("")}`;
+    }
+
+    // ---- 14. 收藏夹 & 24h 待精读 ----
+    async function renderLiked(body) {
+      const tok = claimRender();
+      body.innerHTML = `<div class="g-card"><div class="muted"><span class="spinner"></span> 读取收藏与 24h 待精读…</div></div>`;
+      try {
+        const [rl, fav] = await Promise.all([apiGet("/api/reading-list"), apiGet("/api/favorites")]);
+        state.readingList = rl.items || []; state.favorites = fav.items || [];
+      } catch (e) { body.innerHTML = `<div class="g-card"><div class="muted">读取失败：${esc(e.message)}</div></div>`; return; }
+      if (!renderAlive(tok)) return;
+      body.innerHTML = `
+        <div class="g-card" style="border-left:3px solid #34d399;">
+          <strong>⏳ 24 小时待精读清单（${state.readingList.length} 篇）</strong>
+          <div style="margin-top:8px;">${state.readingList.length ? state.readingList.map(r => `<div class="g-card" style="margin-bottom:8px;">
+            <div class="g-row" style="justify-content:space-between;"><strong>${esc(r.title || r.paper_id)}</strong>
+              <span class="g-badge blue">剩余 ${esc(r.remaining_hours ?? 24)}h</span></div>
+            <div class="g-row" style="margin-top:8px;">
+              <button class="g-btn ghost" data-fav-detail="${esc(r.paper_id)}">📄 详情</button>
+              ${r.url ? `<a class="g-chip" href="${esc(r.url)}" target="_blank" rel="noopener">打开原文 ↗</a>` : ""}
+              <button class="g-btn ghost" data-rm-rl="${esc(r.paper_id)}">移出待精读</button></div></div>`).join("") : '<div class="muted">暂无 24h 待精读论文。</div>'}</div>
+        </div>
+        <div class="g-card" style="border-left:3px solid #f472b6;">
+          <strong>❤️ 永久收藏夹（抖音双击赞 / 探探右滑汇总 · ${state.favorites.length} 篇，永不过期）</strong>
+          <div style="margin-top:8px;">${state.favorites.length ? state.favorites.map(f => `<div class="g-card" style="margin-bottom:8px;">
+            <div class="g-row" style="justify-content:space-between;"><strong>${esc(f.title || f.paper_id)}</strong>
+              <span class="muted">${esc(f.liked_at || "")}</span></div>
+            <div class="g-row" style="margin-top:8px;">
+              <button class="g-btn ghost" data-fav-detail="${esc(f.paper_id)}">📄 详情</button>
+              ${f.url ? `<a class="g-chip" href="${esc(f.url)}" target="_blank" rel="noopener">打开原文 ↗</a>` : ""}
+              <button class="g-btn ghost" data-rm-fav="${esc(f.paper_id)}">取消收藏</button></div></div>`).join("") : '<div class="muted">暂无永久收藏。</div>'}</div>
+        </div>`;
+      body.querySelectorAll("[data-fav-detail]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.favDetail)));
+      body.querySelectorAll("[data-rm-rl]").forEach(b => b.addEventListener("click", async () => { try { await apiDelete(`/api/reading-list/${encodeURIComponent(b.dataset.rmRl)}`); renderLiked(body); } catch (e) { toast(e.message); } }));
+      body.querySelectorAll("[data-rm-fav]").forEach(b => b.addEventListener("click", async () => { try { await apiDelete(`/api/favorites/${encodeURIComponent(b.dataset.rmFav)}`); renderLiked(body); } catch (e) { toast(e.message); } }));
+    }
+
+    // ---- 15. 跨网连手机 (QR -> /mobile with cache buster) ----
+    async function renderConnect(body) {
+      const tok = claimRender();
+      let info = null, fixed = null, creds = null;
+      try { info = await apiGet("/api/connect-info"); fixed = await apiGet("/api/tunnel/fixed"); } catch (e) { body.innerHTML = `<div class="g-card"><div class="muted">${esc(e.message)}</div></div>`; return; }
+      if (info.is_local_pc) { try { creds = await apiGet("/api/remote-auth"); } catch (e) {} }
+      if (!renderAlive(tok)) return;
+      const t = info.tunnel || {}, st = t.status || "stopped", url = t.public_url || t.tailscale_url || "";
+      body.innerHTML = `
+        <div class="g-card">
+          <div class="g-row" style="justify-content:space-between;"><strong>🚀 跨网公网隧道（手机扫码直连独立手机版 /mobile）</strong>
+            <span class="g-badge ${st === "running" ? "" : (st === "error" ? "red" : "blue")}">${esc(st)}</span></div>
+          <div class="kv" style="margin-top:8px;">
+            手机访问地址：<b><a href="${esc(info.preferred_mobile_url || "")}" target="_blank" rel="noopener" style="color:#7dd3fc;">${esc(info.preferred_mobile_url || "")}</a></b><br/>
+            ${t.error ? `<span style="color:#fca5a5;">${esc(t.error)}</span>` : ""}
+          </div>
+          <div class="g-row" style="margin-top:10px;align-items:flex-start;gap:16px;">
+            <img alt="手机端二维码" style="width:168px;height:168px;border-radius:14px;background:#fff;padding:8px;" src="/api/qrcode.svg?t=${Date.now()}" />
+            <div style="flex:1;min-width:220px;">
+              <div class="g-row">
+                <button class="g-btn emerald" id="btnTunStart">🚀 一键开启 Cloudflare 公网隧道</button>
+                <button class="g-btn ghost" id="btnTunStop">⏹ 关闭</button>
+                <button class="g-btn ghost" id="btnTunRefresh">🔄 刷新</button>
+              </div>
+              <div class="muted" style="margin-top:8px;">首次开启自动下载 cloudflared；手机扫码直达 <code>/mobile</code> 独立手机前端，支持 iOS / Android 添加到主屏幕 PWA。</div>
+              <div id="tunOut" style="margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+        ${info.is_local_pc ? `<div class="g-card" style="border-left:3px solid #fbbf24;">
+          <strong>🔑 手机访问口令（仅电脑本机可见）</strong>
+          <div class="kv" style="margin-top:6px;">登录邮箱：<b>${esc((creds && creds.email) || "未配置（手机登录时可留空）")}</b> · 访问口令：<b>${esc((creds && creds.password) || "—")}</b></div>
+          <div class="g-row" style="margin-top:8px;"><input class="g-input" id="newPass" placeholder="自定义新口令" style="max-width:240px;" /><button class="g-btn ghost" id="btnPassSave">保存新口令</button></div>
+        </div>
+        <details class="g-details"><summary>固定域名隧道（Cloudflare Named Tunnel / ngrok）</summary>
+          <div class="g-card" style="margin-top:8px;">
+            <div class="g-row">
+              <select class="g-select" id="fixProvider" style="width:180px;"><option value="cloudflared" ${fixed && fixed.provider === "cloudflared" ? "selected" : ""}>Cloudflare</option><option value="ngrok" ${fixed && fixed.provider === "ngrok" ? "selected" : ""}>ngrok</option></select>
+              <input class="g-input" id="fixHost" placeholder="固定域名（不含 https://）" value="${esc(fixed && fixed.hostname || "")}" style="flex:1;" />
+              <input class="g-input" id="fixToken" type="password" placeholder="${fixed && fixed.has_token ? "已保存" : "隧道令牌"}" style="flex:1;" />
+              <button class="g-btn emerald" id="btnFixSave">保存并连接</button>
+            </div></div></details>` : ""}`;
+      document.getElementById("btnTunStart").addEventListener("click", async e => {
+        const btn = e.currentTarget; btn.disabled = true; document.getElementById("tunOut").innerHTML = '<div class="muted"><span class="spinner"></span> 正在启动隧道并实测外网连通性…</div>';
+        try { await apiPost("/api/tunnel/start", { provider: "auto" }); setTimeout(() => { if (renderAlive(tok)) renderConnect(body); }, 3500); }
+        catch (err) { toast(err.message, 4500); btn.disabled = false; }
+      });
+      document.getElementById("btnTunStop").addEventListener("click", async () => { try { await apiPost("/api/tunnel/stop", {}); renderConnect(body); } catch (e) { toast(e.message); } });
+      document.getElementById("btnTunRefresh").addEventListener("click", () => renderConnect(body));
+      const bPw = document.getElementById("btnPassSave");
+      if (bPw) bPw.addEventListener("click", async () => {
+        const pw = document.getElementById("newPass").value.trim(); if (!pw) return;
+        try { await apiPost("/api/remote-auth", { password: pw }); toast("访问口令已更新（旧手机会话已注销）"); renderConnect(body); }
+        catch (e) { toast(e.message, 4200); }
+      });
+      const bFx = document.getElementById("btnFixSave");
+      if (bFx) bFx.addEventListener("click", async () => {
+        try { await apiPost("/api/tunnel/fixed", { provider: document.getElementById("fixProvider").value, hostname: document.getElementById("fixHost").value.trim(), token: document.getElementById("fixToken").value.trim() }); toast("固定隧道已保存并启动"); setTimeout(() => { if (renderAlive(tok)) renderConnect(body); }, 3500); }
+        catch (e) { toast(e.message, 4200); }
+      });
+    }
+
+    // ---- 16. 后台设置 (+ 大白话改偏好 + 正确 00:00 + 自定义电脑壁纸) ----
+    function renderSettings(body, setHead) {
+      const tok = claimRender();
+      setHead("⚙️", "后台设置 · 大白话改偏好 / API / 推送 / 电脑壁纸", state.isLiveBackend ? "已连接实时后端（保存即热更新）" : "离线模式");
+      body.innerHTML = `
+        <div class="g-card" style="border-left:3px solid #38bdf8;">
+          <strong>🗣️ 大白话改筛选偏好（自然语言更新领域与评审规则）</strong>
+          <textarea class="g-textarea" id="nlPrompt" style="min-height:66px;margin-top:8px;" placeholder="例如：帮我改成重点关注世界模型、具身智能和多模态架构，排除医疗图像和纯综述，每天精选 8 篇，及格线 3.2"></textarea>
+          <div class="g-row" style="margin-top:8px;">
+            <button class="g-btn ghost" id="btnNlPreview">👁 预览规则改动</button>
+            <button class="g-btn emerald" id="btnNlApply">✨ 一键更新配置</button>
+          </div>
+          <div id="nlOut" style="margin-top:8px;"></div>
+        </div>
+        <div class="g-card">
+          <div class="g-row" style="justify-content:space-between;"><strong>① API 与大模型</strong>
+            <span class="g-badge blue">${state.hasApiKey ? "已配置 " + esc(state.apiKeyMasked) : "未配置（自动降级模式）"}</span></div>
+          <div class="g-row" style="margin-top:8px;">
+            <div style="flex:1.4;min-width:160px;"><div class="muted">API Base URL</div><input class="g-input" id="cfgBaseUrl" value="${esc(state.apiBaseUrl)}" /></div>
+            <div style="flex:1.4;min-width:160px;"><div class="muted">API Key（留空不变）</div><input class="g-input" id="cfgApiKey" type="password" placeholder="${state.hasApiKey ? "已存 " + esc(state.apiKeyMasked) : "sk-..."}" /></div>
+          </div>
+          <div class="g-row" style="margin-top:8px;">
+            <div style="flex:1;"><div class="muted">粗筛模型 (Stage 1)</div><input class="g-input" id="cfgM1" value="${esc(state.stage1Model)}" /></div>
+            <div style="flex:1;"><div class="muted">深度精审模型 (Stage 2)</div><input class="g-input" id="cfgM2" value="${esc(state.stage2Model)}" /></div>
+          </div>
+        </div>
+        <div class="g-card">
+          <strong>② 学科模式、研究兴趣与评审规则</strong>
+          <div class="g-row" style="margin-top:8px;">
+            <select class="g-select" id="cfgMode" style="max-width:340px;">
+              <option value="standard" ${state.mode !== "math" ? "selected" : ""}>AI 通用标准版（arXiv + HF · 反拼接打分）</option>
+              <option value="math" ${state.mode === "math" ? "selected" : ""}>数学特化版（arXiv + Hexagon · 证明亮点）</option>
+            </select>
+            <input class="g-input" id="cfgThresh" type="number" step="0.1" min="0" max="5" value="${esc(state.passThreshold)}" style="width:120px;" title="5分制及格线" />
+            <input class="g-input" id="cfgTopK" type="number" min="1" max="30" value="${esc(state.topK)}" style="width:110px;" title="日报邮件上限" />
+            <input class="g-input" id="cfgTime" type="time" value="${esc(state.pushTime)}" style="width:130px;" title="每日推送时间" />
+          </div>
+          <div style="margin-top:8px;"><div class="muted">学科分类代码（逗号分隔）</div><input class="g-input" id="cfgCats" value="${esc(state.categories)}" /></div>
+          <div style="margin-top:8px;"><div class="muted">研究兴趣描述</div><textarea class="g-textarea" id="cfgInterest" style="min-height:66px;">${esc(state.interestDir)}</textarea></div>
+          <div style="margin-top:8px;"><div class="muted">额外评审指令</div><textarea class="g-textarea" id="cfgReview" style="min-height:66px;">${esc(state.reviewRules)}</textarea></div>
+        </div>
+        <div class="g-card">
+          <strong>③ SMTP 邮箱配置（可选；不配置可直接使用免配置本机收件箱）</strong>
+          <div class="g-row" style="margin-top:8px;">
+            <input class="g-input" id="cfgEmail" placeholder="接收邮箱" value="${esc(state.email)}" style="flex:1.2;" />
+            <input class="g-input" id="cfgSmtpH" placeholder="SMTP 服务器" value="${esc(state.smtpHost)}" style="flex:1;" />
+            <input class="g-input" id="cfgSmtpPort" placeholder="端口" value="${esc(state.smtpPort || "465")}" style="width:82px;" />
+            <input class="g-input" id="cfgSmtpU" placeholder="发件邮箱" value="${esc(state.smtpUser)}" style="flex:1;" />
+            <input class="g-input" id="cfgSmtpP" type="password" placeholder="${state.hasSmtpPass ? "已配置（留空不变）" : "邮箱授权码"}" style="flex:1;" />
+          </div>
+          <div class="g-row" style="margin-top:12px;">
+            <button class="g-btn emerald" id="btnSaveCfg">💾 保存全部设置</button>
+            <button class="g-btn" id="btnRunNow">🚀 立即抓取今日日报</button>
+          </div>
+        </div>
+        <div class="g-card">
+          <div class="g-row" style="justify-content:space-between;"><strong>🖼 电脑端自定义壁纸（独立存储，不影响手机端）</strong>
+            <span class="g-badge blue" id="pcCustomSt">${state.customWp ? "已启用" : "使用系统壁纸"}</span></div>
+          <div class="g-row" style="margin-top:10px;align-items:center;">
+            <img class="adp-wp-thumb" id="pcCustomThumb" src="${esc(state.customWp || DESKTOP_WALLPAPERS[state.pcWp].url)}" alt="预览" />
+            <label class="g-btn ghost" style="cursor:pointer;">选择照片<input type="file" id="pcCustomFile" accept="image/*" style="display:none;" /></label>
+            <button class="g-btn ghost" id="pcCustomClear">恢复系统壁纸</button>
+            <span class="muted">暗幕：</span><input type="range" id="pcCustomDim" min="15" max="92" value="${state.customWpDim}" style="width:160px;" />
+            <span class="muted" id="pcCustomDimVal">${state.customWpDim}%</span>
+          </div>
+        </div>`;
+
+      const runNl = async (apply) => {
+        const pr = document.getElementById("nlPrompt").value.trim(); if (!pr) return toast("请先输入你的偏好描述");
+        const out = document.getElementById("nlOut"); out.innerHTML = '<div class="muted"><span class="spinner"></span> 正在解析大白话偏好…</div>';
+        try {
+          const d = await apiPost("/api/config/prompt", { prompt: pr, apply });
+          out.innerHTML = `<div class="g-card" style="border-left:3px solid #34d399;"><strong>${apply ? "✅ 已应用" : "👁 预览结果"}：${esc(d.change_summary || "")}</strong>
+            <div class="muted" style="margin-top:4px;">新领域：${esc((d.updated_config && d.updated_config.categories || []).join(", "))}</div></div>`;
+          if (apply) { await reloadConfigFromBackend(); if (renderAlive(tok)) renderSettings(body, setHead); }
+        } catch (e) { out.innerHTML = `<div class="muted" style="color:#fca5a5;">解析失败：${esc(e.message)}</div>`; }
+      };
+      document.getElementById("btnNlPreview").addEventListener("click", () => runNl(false));
+      document.getElementById("btnNlApply").addEventListener("click", () => runNl(true));
+
+      document.getElementById("btnSaveCfg").addEventListener("click", async () => {
+        const baseUrl = document.getElementById("cfgBaseUrl").value.trim();
+        const newKey = document.getElementById("cfgApiKey").value.trim();
+        const email = document.getElementById("cfgEmail").value.trim();
+        const smtpH = document.getElementById("cfgSmtpH").value.trim();
+        const smtpPort = document.getElementById("cfgSmtpPort").value.trim() || "465";
+        const smtpU = document.getElementById("cfgSmtpU").value.trim();
+        const smtpP = document.getElementById("cfgSmtpP").value.trim();
+        const newMode = document.getElementById("cfgMode").value;
+        const rawThresh = parseFloat(document.getElementById("cfgThresh").value);
+        const rawTopK = parseInt(document.getElementById("cfgTopK").value, 10);
+        const [hh, mm] = (document.getElementById("cfgTime").value || "08:00").split(":").map(Number);
+        try {
+          if (state.isLocalAdmin) {
+            const evPayload = { openai_base_url: baseUrl, email_to: email, smtp_host: smtpH, smtp_port: smtpPort, smtp_user: smtpU };
+            if (newKey) evPayload.openai_api_key = newKey;
+            if (smtpP) evPayload.smtp_pass = smtpP;
+            const ev = await apiPost("/api/env-settings", evPayload);
+            state.hasApiKey = ev.has_api_key; state.apiKeyMasked = ev.api_key_masked; state.hasSmtpPass = ev.has_smtp_pass;
+            state.apiBaseUrl = ev.openai_base_url; state.email = ev.email_to; state.smtpHost = ev.smtp_host; state.smtpPort = ev.smtp_port; state.smtpUser = ev.smtp_user;
+          }
+          await apiPost("/api/config", {
+            mode: newMode,
+            sources: newMode === "math" ? ["arxiv", "hexagon"] : ["arxiv", "huggingface"],
+            categories: document.getElementById("cfgCats").value.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean),
+            interest: document.getElementById("cfgInterest").value.trim(),
+            extra_requirements: document.getElementById("cfgReview").value.trim(),
+            top_k: Number.isFinite(rawTopK) ? rawTopK : 10,
+            pass_threshold: Number.isFinite(rawThresh) ? rawThresh : 3.0,
+            stage1_model: document.getElementById("cfgM1").value.trim() || "gpt-4o-mini",
+            stage2_model: document.getElementById("cfgM2").value.trim() || "gpt-4o",
+            schedule_hour: Number.isFinite(hh) ? hh : 8,
+            schedule_minute: Number.isFinite(mm) ? mm : 0
+          });
+          await reloadConfigFromBackend();
+          toast("✅ 全部设置已保存并热更新");
+          if (renderAlive(tok)) renderSettings(body, setHead);
+        } catch (e) { toast("保存失败：" + e.message, 4500); }
+      });
+      document.getElementById("btnRunNow").addEventListener("click", async () => {
+        try { await apiPost("/api/run", { dry_run: false, custom_prompt: "" }); toast("已启动后台抓取与评审"); }
+        catch (e) { toast("启动失败：" + e.message, 4200); }
+      });
+      document.getElementById("pcCustomFile").addEventListener("change", e => {
+        const f = e.target.files && e.target.files[0]; if (!f || !/^image\//.test(f.type)) return;
+        const fr = new FileReader(), img = new Image();
+        fr.onload = () => {
+          img.onload = () => {
+            const sc = Math.min(1, 1920 / img.width), c = document.createElement("canvas");
+            c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            let q = 0.85, out = c.toDataURL("image/jpeg", q);
+            while (out.length > 3.5e6 && q > 0.5) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
+            try { localStorage.setItem(CUSTOM_WP_KEY, out); } catch (err) { return toast("照片超出浏览器本地存储限制"); }
+            state.customWp = out; applyDesktopWallpaper(state.pcWp, true);
+            document.getElementById("pcCustomThumb").src = out; document.getElementById("pcCustomSt").textContent = "已启用";
+          }; img.src = fr.result;
+        }; fr.readAsDataURL(f);
+      });
+      document.getElementById("pcCustomClear").addEventListener("click", () => {
+        localStorage.removeItem(CUSTOM_WP_KEY); state.customWp = ""; applyDesktopWallpaper(state.pcWp, false);
+        document.getElementById("pcCustomThumb").src = DESKTOP_WALLPAPERS[state.pcWp].url;
+        document.getElementById("pcCustomSt").textContent = "使用系统壁纸";
+      });
+      document.getElementById("pcCustomDim").addEventListener("input", e => {
+        state.customWpDim = parseInt(e.target.value, 10); localStorage.setItem(CUSTOM_WP_DIM_KEY, String(state.customWpDim));
+        document.getElementById("pcCustomDimVal").textContent = state.customWpDim + "%";
+        if (state.customWp) applyDesktopWallpaper(state.pcWp, true);
+      });
+    }
+
+    // ------------------------------------------------------------------ top buttons & mode chips
+    function markModeChips(active) {
+      document.querySelectorAll("#adpModeChips [data-mode]").forEach(b => {
+        const on = b.dataset.mode === active;
+        b.classList.toggle("on", on); b.style.opacity = on ? "1" : "0.65";
+      });
+    }
+    document.getElementById("adpModeChips").addEventListener("click", async e => {
+      const btn = e.target.closest("[data-mode]"); if (!btn) return;
+      const mode = btn.dataset.mode, origText = mode === "math" ? "数学版" : "AI 版";
+      btn.textContent = "切换中…";
+      try {
+        const d = await apiPost("/api/mode?mode=" + encodeURIComponent(mode), {});
+        if (d.ok) { location.reload(); } else { btn.textContent = origText; }
+      } catch (err) { btn.textContent = origText; toast("切换模式失败：" + err.message, 4000); }
+    });
+    document.getElementById("btnRefreshFeed").addEventListener("click", async () => {
+      toast("正在强制刷新实时论文流…"); await loadFeedPage(true, true);
+      if (state.sheetOpen) renderSheet(); toast(`论文流已刷新：${state.feed.length} 篇`);
+    });
+    document.getElementById("btnLikedTop").addEventListener("click", () => openSheet("liked"));
+  document.addEventListener("adp:pet-open", event => openSheet(event.detail));
+    document.getElementById("btnSettings").addEventListener("click", () => openSheet("settings"));
+    document.getElementById("pullUpBtn").addEventListener("click", () => openSheet(MODULES[state.activeIdx].key));
+    document.getElementById("btnCloseSheet").addEventListener("click", closeSheet);
+    document.getElementById("sheetLayer").addEventListener("click", e => { if (e.target === document.getElementById("sheetLayer")) closeSheet(); });
+    document.getElementById("btnPrevMod").addEventListener("click", () => { step(-1); openSheet(MODULES[state.activeIdx].key); });
+    document.getElementById("btnNextMod").addEventListener("click", () => { step(1); openSheet(MODULES[state.activeIdx].key); });
+    window.addEventListener("resize", layoutCarousel);
+
+    // ------------------------------------------------------------------ master animation loop (pauses when sheet open or hidden)
+    function loop(ts) {
+      if (!state.sheetOpen && !document.hidden) {
+        const t = ts * 0.001;
+        for (const it of orbItems) drawOrb(it.canvas.getContext("2d"), it.canvas.width, it.canvas.height, it.mod.orb, t, it.idx === state.activeIdx);
+        drawAmbientFx(t);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    async function reloadConfigFromBackend() {
+      const cfg = await apiGet("/api/config");
+      state.isLiveBackend = true; state.mode = cfg.mode || "standard"; markModeChips(state.mode);
+      const c = cfg.config || {};
+      state.categories = (c.categories || []).join(", "); state.interestDir = c.interest || ""; state.reviewRules = c.extra_requirements || "";
+      state.passThreshold = c.pipeline && c.pipeline.pass_threshold != null ? c.pipeline.pass_threshold : 3.0;
+      state.topK = (c.pipeline && c.pipeline.top_k) || 10;
+      state.stage1Model = (c.llm && c.llm.stage1_model) || "gpt-4o-mini";
+      state.stage2Model = (c.llm && c.llm.stage2_model) || "gpt-4o";
+      const sc = c.schedule || {};
+      state.pushTime = `${String(sc.hour ?? 8).padStart(2, "0")}:${String(sc.minute ?? 0).padStart(2, "0")}`;
+    }
+
+    // Battery & cross-device sync poller
+    (function initBattery() {
+      const el = document.getElementById("hudBattery");
+      const paint = (pct, chg) => { el.textContent = pct == null ? "跨网联动 · 电脑端" : `${chg ? "⚡" : "🔋"} ${Math.round(pct)}% · 电脑端`; };
+      const poll = () => fetch("/api/system/battery", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => paint(d && d.available ? d.percent : null, !!(d && d.charging))).catch(() => paint(null, false));
+      poll(); setInterval(() => { if (!document.hidden) poll(); }, 45000);
+    })();
+    setInterval(async () => {
+      if (document.hidden || !state.isLiveBackend) return;
+      try {
+        const s = await apiGet("/api/sync-state");
+        if (s.sync_version > state.syncVersion) {
+          state.syncVersion = s.sync_version;
+          const ev = s.sync_event || {};
+          if (ev.type === "sync_view" && ev.payload && ev.payload.tab) {
+            if (ev.payload.date) state.digestDate = ev.payload.date;
+            openSheet(ev.payload.tab);
+            if (ev.message) toast(ev.message);
+          } else if (ev.type === "notes_updated" && state.sheetOpen && (state.sheetKey === "notes" || state.sheetKey === "comments")) {
+            renderSheet();
+          }
+        }
+      } catch (e) {}
+    }, 6000);
+
+    // ------------------------------------------------------------------ boot
+    initCarousel();
+    applyDesktopWallpaper(state.pcWp, Boolean(state.customWp));
+    requestAnimationFrame(loop);
+
+    (async function boot() {
+      try {
+        const au = await apiGet("/api/auth-status");
+        if (au.auth_required && !au.authenticated) {
+          if (au.email_required === false) document.getElementById("loginEmail").style.display = "none";
+          showLogin(""); return;
+        }
+      } catch (e) {}
+      try { await reloadConfigFromBackend(); } catch (e) { state.isLiveBackend = false; }
+      try {
+        const ev = await apiGet("/api/env-settings");
+        state.hasApiKey = ev.has_api_key; state.apiKeyMasked = ev.api_key_masked;
+        state.apiBaseUrl = ev.openai_base_url; state.email = ev.email_to;
+        state.smtpHost = ev.smtp_host; state.smtpPort = ev.smtp_port || "465"; state.smtpUser = ev.smtp_user; state.hasSmtpPass = ev.has_smtp_pass;
+        state.emailStatus = ev.email; state.isLocalAdmin = ev.is_local_admin !== false;
+      } catch (e) {}
+      try { const [rl, fav, ss] = await Promise.all([apiGet("/api/reading-list"), apiGet("/api/favorites"), apiGet("/api/sync-state")]); state.readingList = rl.items || []; state.favorites = fav.items || []; state.syncVersion = ss.sync_version || 0; } catch (e) {}
+      await loadFeedPage(true, false);
+      const sp = new URLSearchParams(location.search);
+      if (sp.get("open")) { const el = document.getElementById(sp.get("open")); if (el) el.click(); }
+      else if (sp.get("card")) { const m = MODULES.find(x => x.key === sp.get("card")); if (m) openSheet(m.key); }
+    })();
+  </script>
+      <div class="splash-overlay gone" id="splashOverlay" title="点击跳过动画">
+        <div class="splash-stage">
+          <div class="splash-aura"></div>
+          <svg class="splash-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="ArxivDigest-Pro 吉祥物开机动画">
+            <defs>
+              <linearGradient id="spBodyG" x1="15%" y1="10%" x2="85%" y2="95%">
+                <stop offset="0%" stop-color="#3b1154"/>
+                <stop offset="55%" stop-color="#280736"/>
+                <stop offset="100%" stop-color="#190424"/>
+              </linearGradient>
+              <linearGradient id="spRimG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f0f9ff"/>
+                <stop offset="32%" stop-color="#38bdf8"/>
+                <stop offset="68%" stop-color="#a78bfa"/>
+                <stop offset="100%" stop-color="#67e8f9"/>
+              </linearGradient>
+              <radialGradient id="spGlassG" cx="35%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+                <stop offset="52%" stop-color="#38bdf8" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="#a855f7" stop-opacity="0.38"/>
+              </radialGradient>
+              <linearGradient id="spHandleG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c4b5fd"/>
+                <stop offset="52%" stop-color="#7dd3fc"/>
+                <stop offset="100%" stop-color="#e0f2fe"/>
+              </linearGradient>
+              <clipPath id="spLensClip">
+                <circle cx="113" cy="95" r="30"/>
+              </clipPath>
+            </defs>
+            <g class="splash-mascot-g">
+              <path d="M 41.2,32.9 C 45.8,32.2 51.0,33.1 55.5,35.9 C 60.0,38.7 62.4,49.2 67.9,49.5 C 73.4,49.8 82.9,39.0 88.7,37.6 C 94.5,36.2 98.9,39.1 103.0,41.2 C 107.1,43.3 107.6,51.4 113.1,50.1 C 118.5,48.8 130.2,36.2 135.7,33.5 C 141.2,30.8 142.9,32.8 146.3,34.1 C 149.8,35.4 154.1,37.6 156.4,41.2 C 158.7,44.8 161.5,45.4 160.0,55.5 C 158.5,65.6 148.7,87.5 147.5,101.8 C 146.3,116.0 152.9,132.1 152.9,141.0 C 152.9,149.9 149.5,151.7 147.5,155.2 C 145.5,158.7 144.5,159.8 141.0,161.8 C 137.5,163.8 135.0,168.3 126.7,167.1 C 118.4,165.9 103.0,154.6 91.1,154.6 C 79.2,154.6 64.4,166.6 55.5,167.1 C 46.6,167.6 41.9,161.5 37.7,157.6 C 33.5,153.7 30.8,152.9 30.5,143.4 C 30.2,133.9 37.0,116.0 35.9,100.6 C 34.8,85.1 25.3,60.8 24.0,50.7 C 22.7,40.6 25.3,43.0 28.2,40.0 C 31.1,37.0 36.7,33.6 41.2,32.9 Z" fill="url(#spBodyG)" stroke="rgba(196,181,253,0.34)" stroke-width="1.6"/>
+              <ellipse class="splash-eye-l" cx="73.0" cy="95.0" rx="9.0" ry="17.2" fill="#ffffff"/>
+              <ellipse class="splash-eye-r" cx="110.8" cy="95.0" rx="9.2" ry="17.4" fill="#ffffff"/>
+              <circle class="splash-eye-twinkle" cx="115" cy="86" r="3.4" fill="#7dd3fc"/>
+              <g class="splash-lens-g">
+                <line x1="136" y1="120" x2="156" y2="143" stroke="url(#spHandleG)" stroke-width="15" stroke-linecap="round"/>
+                <circle cx="113" cy="95" r="32" fill="url(#spGlassG)" stroke="url(#spRimG)" stroke-width="5.2"/>
+                <g clip-path="url(#spLensClip)">
+                  <rect class="splash-glint" x="85" y="55" width="14" height="90" rx="7" fill="#ffffff" fill-opacity="0.36" transform="rotate(32 113 95)"/>
+                </g>
+                <path d="M 91,76 A 27,27 0 0 1 115,67" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.86"/>
+                <path class="splash-spark" d="M 129,70 L 131.3,76.7 L 138,79 L 131.3,81.3 L 129,88 L 126.7,81.3 L 120,79 L 126.7,76.7 Z" fill="#ffffff"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="splash-brand">ArxivDigest-Pro</div>
+        <div class="splash-sub">正在举起放大镜检索前沿论文</div>
+        <button id="adpSplashSkip" class="splash-skip" type="button">跳过动画</button>
+      </div>
+  <div class="pet-dock" id="petDock">
+    <button type="button" class="pet-shell" id="petShell" aria-label="论文桌宠快捷菜单" aria-expanded="false" aria-controls="petMenu">
+      <span class="pet-badge" id="petBadge" aria-hidden="true"></span>
+      <svg aria-hidden="true" class="pet-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pBodyG" x1="15%" y1="10%" x2="85%" y2="95%">
+            <stop offset="0%" stop-color="#451566"/><stop offset="58%" stop-color="#280736"/><stop offset="100%" stop-color="#170422"/>
+          </linearGradient>
+          <linearGradient id="pRimG" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f0f9ff"/><stop offset="35%" stop-color="#38bdf8"/><stop offset="70%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#67e8f9"/>
+          </linearGradient>
+          <radialGradient id="pGlassG" cx="35%" cy="30%" r="72%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/><stop offset="52%" stop-color="#38bdf8" stop-opacity="0.16"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0.38"/>
+          </radialGradient>
+          <linearGradient id="pHandleG" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#c4b5fd"/><stop offset="55%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#e0f2fe"/>
+          </linearGradient>
+        </defs>
+        <g class="pet-body-g">
+          <path d="M 41.2,32.9 C 45.8,32.2 51.0,33.1 55.5,35.9 C 60.0,38.7 62.4,49.2 67.9,49.5 C 73.4,49.8 82.9,39.0 88.7,37.6 C 94.5,36.2 98.9,39.1 103.0,41.2 C 107.1,43.3 107.6,51.4 113.1,50.1 C 118.5,48.8 130.2,36.2 135.7,33.5 C 141.2,30.8 142.9,32.8 146.3,34.1 C 149.8,35.4 154.1,37.6 156.4,41.2 C 158.7,44.8 161.5,45.4 160.0,55.5 C 158.5,65.6 148.7,87.5 147.5,101.8 C 146.3,116.0 152.9,132.1 152.9,141.0 C 152.9,149.9 149.5,151.7 147.5,155.2 C 145.5,158.7 144.5,159.8 141.0,161.8 C 137.5,163.8 135.0,168.3 126.7,167.1 C 118.4,165.9 103.0,154.6 91.1,154.6 C 79.2,154.6 64.4,166.6 55.5,167.1 C 46.6,167.6 41.9,161.5 37.7,157.6 C 33.5,153.7 30.8,152.9 30.5,143.4 C 30.2,133.9 37.0,116.0 35.9,100.6 C 34.8,85.1 25.3,60.8 24.0,50.7 C 22.7,40.6 25.3,43.0 28.2,40.0 C 31.1,37.0 36.7,33.6 41.2,32.9 Z" fill="url(#pBodyG)" stroke="rgba(196,181,253,0.4)" stroke-width="2"/>
+          <g id="petEyesTrack">
+            <ellipse class="pet-eye-l" cx="73.0" cy="95.0" rx="9.0" ry="17.2" fill="#ffffff"/>
+            <ellipse class="pet-eye-r" cx="110.8" cy="95.0" rx="9.2" ry="17.4" fill="#ffffff"/>
+          </g>
+          <g class="pet-lens-g">
+            <line x1="136" y1="120" x2="156" y2="143" stroke="url(#pHandleG)" stroke-width="15" stroke-linecap="round"/>
+            <circle cx="113" cy="95" r="32" fill="url(#pGlassG)" stroke="url(#pRimG)" stroke-width="5.5"/>
+            <path d="M 91,76 A 27,27 0 0 1 115,67" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.86"/>
+            <path class="pet-spark" d="M 129,70 L 131.3,76.7 L 138,79 L 131.3,81.3 L 129,88 L 126.7,81.3 L 120,79 L 126.7,76.7 Z" fill="#ffffff"/>
+          </g>
+        </g>
+      </svg>
+    </button>
+    <div class="pet-menu" id="petMenu" hidden>
+      <button type="button" class="pm-btn primary" data-act="settings">⚙ 后台设置</button>
+      <button type="button" class="pm-btn" data-act="announcements"><span id="pmAnnLabel">更新公告</span></button>
+      <button type="button" class="pm-btn" data-act="digest">📰 精读日报</button>
+      <button type="button" class="pm-btn" data-act="idea">🔍 新点子查重</button>
+      <button type="button" class="pm-btn" data-act="connect">📱 跨网连手机</button>
+      <button type="button" class="pm-btn" id="adpReplaySplash" data-act="splash">▶ 重播开机动画</button>
+    </div>
+  </div>
+  <dialog class="ann-modal" id="adpAnnouncements" aria-labelledby="adpAnnHeading">
+    <div class="ann-head">
+      <h2 id="adpAnnHeading">更新公告</h2>
+      <form method="dialog"><button class="ann-btn">关闭</button></form>
+    </div>
+    <p class="ann-ver" id="adpAnnouncementStatus" role="status">正在加载公告…</p>
+    <div id="adpAnnouncementList"></div>
+    <div class="ann-actions">
+      <button type="button" class="ann-btn" id="adpRefreshAnnouncements">刷新</button>
+      <button type="button" class="ann-btn em" id="adpMarkAnnouncements" disabled>全部标为已读</button>
+    </div>
+  </dialog>
+  <script src="/assets/mascot.js"></script>
+</body>
+</html>

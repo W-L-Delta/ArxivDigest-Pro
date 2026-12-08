@@ -1,0 +1,2332 @@
+<!doctype html>
+<html lang="zh-CN" data-client="mobile">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#0b1020" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="ArxivDigest" />
+<title>ArxivDigest-Pro · 手机版</title>
+<link rel="manifest" href="/manifest.json" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+<link rel="icon" href="/assets/favicon.png" type="image/png" />
+<link rel="stylesheet" href="/assets/katex/katex.min.css" />
+<script defer src="/assets/katex/katex.min.js"></script>
+<style>
+:root{
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
+  --glass:rgba(16,22,38,.56);
+  --glass-border:rgba(255,255,255,.18);
+  --text:#f5f7ff;
+  --muted:rgba(226,232,248,.76);
+  --accent:#7dd3fc;
+  --accent-2:#a78bfa;
+  --ok:#34d399;
+  --warn:#fbbf24;
+  --danger:#fb7185;
+  --dock-h:74px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;height:100dvh;
+  overflow:hidden;color:var(--text);background:#070b14;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent);text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit}
+
+/* === Mobile Background Layers: visionOS Video + 4 Static Wallpapers + Custom === */
+#bgLayer{position:fixed;inset:0;z-index:0;overflow:hidden;background:#070b14}
+#bgVideo{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transition:opacity .45s ease;opacity:1;
+}
+#bgImage{
+  position:absolute;inset:0;width:100%;height:100%;
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  opacity:0;transition:opacity .45s ease;
+}
+#bgAura{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 20% 15%,rgba(125,211,252,.18),transparent 48%),
+             radial-gradient(circle at 82% 80%,rgba(167,139,250,.18),transparent 52%);
+}
+#wpScrim{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(7,11,20,.44) 0%,rgba(7,11,20,.26) 45%,rgba(7,11,20,.64) 100%);
+  transition:background .3s ease;
+}
+
+/* === Main Mobile Shell === */
+.mobile-shell{
+  position:relative;z-index:2;width:100%;height:100dvh;
+  display:flex;flex-direction:column;
+  padding-top:calc(var(--sat) + 8px);
+  padding-left:calc(var(--sal) + 12px);
+  padding-right:calc(var(--sar) + 12px);
+  padding-bottom:calc(var(--sab) + var(--dock-h) + 10px);
+}
+
+.top-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;border-radius:18px;
+  background:var(--glass);backdrop-filter:blur(22px) saturate(160%);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);
+  border:1px solid var(--glass-border);
+  box-shadow:0 8px 24px rgba(0,0,0,.28);
+}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand-dot{
+  width:28px;height:28px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,#38bdf8,#818cf8,#f472b6);
+  display:grid;place-items:center;font-weight:800;font-size:13px;color:#06101e;
+}
+.brand-txt{display:flex;flex-direction:column;min-width:0}
+.brand-title{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-sub{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.top-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.pill-btn{
+  border:1px solid var(--glass-border);background:rgba(255,255,255,.1);
+  color:var(--text);border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;
+}
+.pill-btn:active{transform:scale(.95)}
+.pill-btn.mode-math{background:rgba(167,139,250,.28);border-color:rgba(167,139,250,.55)}
+.pill-btn.danger{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.45);color:#fecdd3}
+
+.wp-strip{
+  margin-top:8px;display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;
+  scrollbar-width:none;-ms-overflow-style:none;
+}
+.wp-strip::-webkit-scrollbar{display:none}
+.wp-chip{
+  flex-shrink:0;padding:5px 11px;border-radius:999px;font-size:11.5px;
+  background:rgba(15,20,34,.52);border:1px solid rgba(255,255,255,.15);
+  color:var(--muted);cursor:pointer;backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);transition:.2s ease;
+}
+.wp-chip.active{
+  background:rgba(125,211,252,.24);border-color:rgba(125,211,252,.65);
+  color:#fff;font-weight:600;
+}
+
+.status-row{
+  margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:11.5px;color:var(--muted);padding:0 4px;
+}
+.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px}
+
+.hub-wrap{
+  flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;
+  margin-top:6px;gap:10px;
+}
+.hero-carousel{
+  display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
+  padding:4px 2px 8px;scrollbar-width:none;
+}
+.hero-carousel::-webkit-scrollbar{display:none}
+.spatial-card{
+  scroll-snap-align:center;flex:0 0 82%;max-width:340px;
+  border-radius:26px;padding:18px 18px 16px;
+  background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(14,20,36,.62));
+  border:1px solid rgba(255,255,255,.24);
+  backdrop-filter:blur(26px) saturate(165%);-webkit-backdrop-filter:blur(26px) saturate(165%);
+  box-shadow:0 16px 38px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.28);
+  display:flex;flex-direction:column;justify-content:space-between;min-height:176px;
+  cursor:pointer;transition:transform .2s ease;
+}
+.spatial-card:active{transform:scale(.97)}
+.sc-top{display:flex;align-items:center;justify-content:space-between}
+.sc-icon{
+  width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);
+}
+.sc-badge{
+  font-size:11px;padding:3px 9px;border-radius:999px;
+  background:rgba(125,211,252,.2);border:1px solid rgba(125,211,252,.4);color:#e0f2fe;
+}
+.sc-title{margin:12px 0 4px;font-size:18px;font-weight:700}
+.sc-desc{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.sc-foot{margin-top:12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--accent);font-weight:600}
+
+.module-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+  overflow-y:auto;padding-bottom:6px;max-height:44dvh;
+}
+.mod-tile{
+  border-radius:18px;padding:10px 6px;text-align:center;cursor:pointer;
+  background:var(--glass);border:1px solid rgba(255,255,255,.15);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  transition:transform .16s ease,background .16s ease;
+}
+.mod-tile:active{transform:scale(.94);background:rgba(255,255,255,.16)}
+.mod-tile .ic{font-size:21px;line-height:1.1}
+.mod-tile .lb{font-size:11px;font-weight:600;color:#eef2ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+.bottom-dock{
+  position:fixed;left:calc(var(--sal) + 12px);right:calc(var(--sar) + 12px);
+  bottom:calc(var(--sab) + 10px);z-index:20;height:62px;
+  border-radius:24px;padding:6px 8px;
+  background:rgba(12,18,32,.78);border:1px solid rgba(255,255,255,.2);
+  backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
+  box-shadow:0 12px 32px rgba(0,0,0,.45);
+  display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
+}
+.dock-item{
+  border:none;background:transparent;color:var(--muted);border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  cursor:pointer;font-size:10.5px;font-weight:600;padding:4px 2px;
+}
+.dock-item .di{font-size:18px;line-height:1}
+.dock-item.active{background:rgba(125,211,252,.2);color:#fff}
+
+.sheet{
+  position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
+  background:rgba(8,12,24,.93);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  padding-top:var(--sat);padding-bottom:var(--sab);
+  padding-left:var(--sal);padding-right:var(--sar);
+}
+.sheet.open{display:flex}
+.sheet-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.12);
+  background:rgba(12,18,34,.75);flex-shrink:0;
+}
+.sheet-title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+.sheet-close{
+  border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);
+  color:#fff;border-radius:12px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;
+}
+.sheet-body{
+  flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:12px 14px 26px;
+}
+.sheet-body.no-pad{padding:0;overflow:hidden;display:flex;flex-direction:column}
+
+.card{
+  background:rgba(20,28,48,.78);border:1px solid rgba(255,255,255,.14);
+  border-radius:18px;padding:14px;margin-bottom:12px;
+}
+.card h3,.card h4{margin:0 0 8px;font-size:15px;line-height:1.4}
+.muted{color:var(--muted);font-size:12.5px;line-height:1.5}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{
+  border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);
+  color:#fff;border-radius:12px;padding:8px 13px;font-size:13px;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:linear-gradient(135deg,#0284c7,#6366f1);border-color:rgba(125,211,252,.5)}
+.btn.ok{background:rgba(16,185,129,.26);border-color:rgba(52,211,153,.55);color:#d1fae5}
+.btn.warn{background:rgba(245,158,11,.24);border-color:rgba(251,191,36,.5);color:#fef3c7}
+.btn.danger{background:rgba(244,63,94,.24);border-color:rgba(251,113,133,.5);color:#ffe4e6}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:10px}
+.input,.textarea,.select{
+  width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(7,12,24,.74);color:#fff;padding:10px 12px;font-size:14px;outline:none;
+}
+.input:focus,.textarea:focus,.select:focus{border-color:var(--accent)}
+.textarea{min-height:84px;resize:vertical}
+.tag{
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;
+  padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.14);color:#e2e8f0;
+}
+.tag.ok{background:rgba(52,211,153,.18);border-color:rgba(52,211,153,.45);color:#a7f3d0}
+.tag.warn{background:rgba(251,191,36,.18);border-color:rgba(251,191,36,.45);color:#fde68a}
+.tag.danger{background:rgba(251,113,133,.2);border-color:rgba(251,113,133,.45);color:#fecdd3}
+.banner{
+  padding:10px 12px;border-radius:14px;margin-bottom:12px;font-size:12.5px;line-height:1.5;
+  background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.42);color:#fef3c7;
+}
+.banner.info{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.42);color:#e0f2fe}
+.banner.err{background:rgba(251,113,133,.18);border-color:rgba(251,113,133,.48);color:#ffe4e6}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{
+  flex-shrink:0;padding:7px 12px;border-radius:12px;font-size:12.5px;font-weight:600;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:var(--muted);cursor:pointer;
+}
+.tab-btn.active{background:rgba(125,211,252,.24);border-color:rgba(125,211,252,.6);color:#fff}
+
+.tok-feed{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch}
+.tok-slide{
+  scroll-snap-align:start;min-height:100%;padding:16px 14px 24px;
+  display:flex;flex-direction:column;justify-content:space-between;position:relative;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  background:radial-gradient(circle at 80% 15%,rgba(56,189,248,.15),transparent 45%),
+             linear-gradient(180deg,rgba(12,18,36,.82),rgba(9,13,26,.96));
+}
+.tok-title{font-size:18px;font-weight:700;line-height:1.38;margin:8px 0}
+.tok-abs{font-size:13.5px;line-height:1.65;color:#e2e8f0;max-height:46dvh;overflow-y:auto;padding-right:4px}
+.tok-heart{
+  position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.4);
+  font-size:74px;opacity:0;pointer-events:none;transition:transform .35s ease,opacity .4s ease;
+}
+.tok-heart.pop{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
+
+.swipe-stage{
+  position:relative;flex:1;min-height:410px;display:flex;align-items:center;justify-content:center;
+  padding:8px 4px;touch-action:none;user-select:none;
+}
+.swipe-card{
+  width:100%;max-width:440px;min-height:370px;max-height:66dvh;overflow-y:auto;
+  border-radius:24px;padding:18px;position:relative;
+  background:linear-gradient(155deg,rgba(30,41,70,.92),rgba(13,19,35,.95));
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 20px 44px rgba(0,0,0,.45);
+  transition:transform .22s ease,opacity .22s ease;
+}
+.swipe-card.dragging{transition:none}
+.swipe-stamp{
+  position:absolute;top:16px;padding:4px 12px;border-radius:10px;font-weight:800;font-size:16px;
+  border:2px solid;opacity:0;pointer-events:none;
+}
+.swipe-stamp.like{left:16px;color:#34d399;border-color:#34d399;transform:rotate(-12deg)}
+.swipe-stamp.nope{right:16px;color:#fb7185;border-color:#fb7185;transform:rotate(12deg)}
+.swipe-controls{display:flex;justify-content:center;gap:18px;padding:10px 0 4px}
+.swipe-fab{
+  width:58px;height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+  font-size:24px;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.1);
+}
+.swipe-fab.nope{color:#fb7185;border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.15)}
+.swipe-fab.like{color:#34d399;border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.15)}
+
+.galaxy-wrap{position:relative;flex:1;min-height:380px;background:#040712;overflow:hidden}
+#galaxyCanvas{width:100%;height:100%;display:block;touch-action:none}
+.galaxy-hud{
+  position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;
+}
+.galaxy-hud > *{pointer-events:auto}
+.galaxy-detail{
+  position:absolute;left:10px;right:10px;bottom:10px;max-height:46%;overflow-y:auto;
+  border-radius:18px;padding:12px 14px;background:rgba(11,17,33,.94);
+  border:1px solid rgba(125,211,252,.4);box-shadow:0 12px 32px rgba(0,0,0,.6);display:none;
+}
+.galaxy-detail.open{display:block}
+
+.modal-backdrop{
+  position:fixed;inset:0;z-index:60;background:rgba(2,6,16,.76);
+  display:none;align-items:flex-end;justify-content:center;padding-bottom:var(--sab);
+}
+.modal-backdrop.open{display:flex}
+.modal-panel{
+  width:100%;max-width:560px;max-height:84dvh;overflow-y:auto;
+  border-radius:24px 24px 0 0;padding:16px 16px 24px;
+  background:#0f172a;border-top:1px solid rgba(255,255,255,.2);
+}
+
+.auth-overlay{
+  position:fixed;inset:0;z-index:80;background:rgba(5,9,20,.92);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.auth-overlay.open{display:flex}
+.auth-box{
+  width:100%;max-width:360px;border-radius:24px;padding:22px;
+  background:#0f172a;border:1px solid rgba(125,211,252,.35);
+  box-shadow:0 20px 50px rgba(0,0,0,.55);
+}
+
+#toast{
+  position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translateX(-50%) translateY(-20px);
+  z-index:95;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;
+  background:rgba(15,23,42,.95);border:1px solid rgba(125,211,252,.5);color:#fff;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.25s ease;
+  max-width:90vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.qr-box{background:#fff;padding:12px;border-radius:16px;display:inline-block}
+.qr-box img{display:block;width:210px;height:210px}
+</style>
+<link rel="stylesheet" href="/assets/mascot.css" />
+</head>
+<body>
+<div id="bgLayer">
+  <video id="bgVideo" autoplay loop muted playsinline preload="metadata" poster="/assets/bg_video2.jpg">
+    <source src="/assets/bg_video2.mp4" type="video/mp4" />
+  </video>
+  <div id="bgImage"></div>
+  <div id="bgAura"></div>
+</div>
+<div id="wpScrim"></div>
+
+<div class="mobile-shell">
+  <header class="top-bar">
+    <div class="brand">
+      <img class="adp-brand-icon" src="/assets/logo_transparent.png" alt="" />
+      <div class="brand-txt">
+        <div class="brand-title">ArxivDigest-Pro</div>
+        <div class="brand-sub" id="modeSubtitle">手机版 · AI 通用标准版</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnModeToggle" class="pill-btn" title="切换 AI / 数学模式">🤖 AI版</button>
+      <a href="/desktop" class="pill-btn" title="切换到独立电脑版">💻 电脑版</a>
+      <button id="btnLogout" class="pill-btn danger" style="display:none" title="退出登录">退出</button>
+      <button id="btnSettings" class="pill-btn" title="打开设置">⚙️</button>
+    </div>
+  </header>
+
+  <div class="wp-strip" id="wpStrip" aria-label="手机壁纸选择">
+    <button class="wp-chip active" data-wp="video">🎬 动态视频</button>
+    <button class="wp-chip" data-wp="chimes">🎐 星空风铃</button>
+    <button class="wp-chip" data-wp="sakura">🌸 暮色樱花</button>
+    <button class="wp-chip" data-wp="maple">🍁 雨夜红枫</button>
+    <button class="wp-chip" data-wp="ice">🧊 冰块浮云</button>
+    <button class="wp-chip" data-wp="custom">🖼 自定义</button>
+  </div>
+
+  <div class="status-row">
+    <span id="statusSummary"><span class="status-dot"></span>正在连接后端...</span>
+    <span id="clockText"></span>
+  </div>
+
+  <main class="hub-wrap">
+    <section class="hero-carousel" aria-label="核心空间卡片">
+      <article class="spatial-card" data-open="tok">
+        <div>
+          <div class="sc-top"><div class="sc-icon">📱</div><span class="sc-badge">无限下滑</span></div>
+          <h2 class="sc-title">抖音刷论文</h2>
+          <p class="sc-desc">竖屏沉浸流、双击点赞收藏、离线 KaTeX 公式与一键跳原文/GitHub/权重。</p>
+        </div>
+        <div class="sc-foot"><span>立即开刷</span><span>→</span></div>
+      </article>
+      <article class="spatial-card" data-open="swipe">
+        <div>
+          <div class="sc-top"><div class="sc-icon">💘</div><span class="sc-badge">24h 待精读</span></div>
+          <h2 class="sc-title">探探筛论文</h2>
+          <p class="sc-desc">左滑跳过、右滑收入 24 小时待精读清单，支持跟手拖拽与快捷按钮。</p>
+        </div>
+        <div class="sc-foot"><span>开始滑动</span><span>→</span></div>
+      </article>
+      <article class="spatial-card" data-open="digest">
+        <div>
+          <div class="sc-top"><div class="sc-icon">📰</div><span class="sc-badge">反拼接 Top 10</span></div>
+          <h2 class="sc-title">每日硬核日报</h2>
+          <p class="sc-desc">AI 粗筛 + 方法细查淘汰拼接怪，可查看被拒日志并遥控电脑抓新日报。</p>
+        </div>
+        <div class="sc-foot"><span>查看日报</span><span>→</span></div>
+      </article>
+      <article class="spatial-card" data-open="galaxy">
+        <div>
+          <div class="sc-top"><div class="sc-icon">🌌</div><span class="sc-badge">交互星图</span></div>
+          <h2 class="sc-title">论文星河</h2>
+          <p class="sc-desc">手势拖拽缩放探索研究聚类星团，点选节点即看摘要与代码链接。</p>
+        </div>
+        <div class="sc-foot"><span>进入星河</span><span>→</span></div>
+      </article>
+    </section>
+
+    <section class="module-grid" aria-label="全部功能入口">
+      <div class="mod-tile" data-open="tok"><div class="ic">📱</div><div class="lb">抖音模式</div></div>
+      <div class="mod-tile" data-open="swipe"><div class="ic">💘</div><div class="lb">探探模式</div></div>
+      <div class="mod-tile" data-open="cards"><div class="ic">🃏</div><div class="lb">卡片流</div></div>
+      <div class="mod-tile" data-open="galaxy"><div class="ic">🌌</div><div class="lb">星河模式</div></div>
+      <div class="mod-tile" data-open="buzz"><div class="ic">🔥</div><div class="lb">全网热榜</div></div>
+      <div class="mod-tile" data-open="digest"><div class="ic">📰</div><div class="lb">每日日报</div></div>
+      <div class="mod-tile" data-open="poster"><div class="ic">🖼️</div><div class="lb">学术海报</div></div>
+      <div class="mod-tile" data-open="video"><div class="ic">🎬</div><div class="lb">解说视频</div></div>
+      <div class="mod-tile" data-open="idea"><div class="ic">💡</div><div class="lb">点子查重</div></div>
+      <div class="mod-tile" data-open="notes"><div class="ic">📝</div><div class="lb">笔记收藏</div></div>
+      <div class="mod-tile" data-open="community"><div class="ic">💬</div><div class="lb">共享评论</div></div>
+      <div class="mod-tile" data-open="game"><div class="ic">🎲</div><div class="lb">猜真假</div></div>
+      <div class="mod-tile" data-open="connect"><div class="ic">📡</div><div class="lb">遥控电脑</div></div>
+      <div class="mod-tile" data-open="settings"><div class="ic">⚙️</div><div class="lb">偏好设置</div></div>
+    </section>
+  </main>
+</div>
+
+<nav class="bottom-dock" aria-label="底部导航">
+  <button class="dock-item" data-open="tok"><span class="di">📱</span><span>抖音</span></button>
+  <button class="dock-item" data-open="swipe"><span class="di">💘</span><span>探探</span></button>
+  <button class="dock-item" data-open="cards"><span class="di">🃏</span><span>卡片</span></button>
+  <button class="dock-item" data-open="digest"><span class="di">📰</span><span>日报</span></button>
+  <button class="dock-item" data-open="connect"><span class="di">📡</span><span>遥控</span></button>
+</nav>
+
+<section class="sheet" id="sheet" aria-modal="true" role="dialog">
+  <div class="sheet-head">
+    <div class="sheet-title" id="sheetTitle">模块</div>
+    <div class="row" style="gap:6px">
+      <span id="sheetExtra"></span>
+      <button class="sheet-close" id="sheetClose">✕ 返回</button>
+    </div>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</section>
+
+<div class="modal-backdrop" id="subModal">
+  <div class="modal-panel">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <strong id="subModalTitle" style="font-size:15px">详情</strong>
+      <button class="btn sm" id="subModalClose">关闭</button>
+    </div>
+    <div id="subModalBody"></div>
+  </div>
+</div>
+
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <h3 style="margin:0 0 6px">🔐 远程访问口令验证</h3>
+    <p class="muted" style="margin:0 0 12px">当前正在通过跨网隧道访问电脑后端，请输入电脑端「连接手机」面板中显示的访问口令。</p>
+    <input id="authEmail" class="input" placeholder="验证邮箱（如电脑端设置了则填写，否则留空）" style="margin-bottom:8px" />
+    <input id="authPass" class="input" type="password" placeholder="输入访问口令..." style="margin-bottom:12px" />
+    <button id="authSubmit" class="btn primary" style="width:100%">解锁手机端</button>
+    <div id="authErr" class="muted" style="color:#fda4af;margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const MOBILE_WALLPAPERS = {
+    chimes: '/assets/wp_mob_chimes.jpg',
+    sakura: '/assets/wp_mob_sakura.jpg',
+    maple: '/assets/wp_mob_maple.jpg',
+    ice: '/assets/wp_mob_ice.jpg',
+  };
+  const CUSTOM_WP_KEY = 'adp_mobile_custom_wp';
+  const CUSTOM_DIM_KEY = 'adp_mobile_custom_wp_dim';
+  const ACTIVE_WP_KEY = 'adp_mobile_active_wp';
+
+  const state = {
+    mode: 'standard',
+    modeLabel: 'AI 通用标准版',
+    isLocalAdmin: false,
+    authRequired: false,
+    authenticated: true,
+    schedulerEnabled: true,
+    schedulerPaused: false,
+    sheetOpen: false,
+    activeModule: null,
+    activeWp: localStorage.getItem(ACTIVE_WP_KEY) || 'video',
+    // Tok
+    tokItems: [],
+    tokPage: 1,
+    tokHasMore: true,
+    tokLoading: false,
+    // Swipe
+    swipeQueue: [],
+    swipePage: 1,
+    swipeHasMore: true,
+    swipeLoading: false,
+    swipeBusy: false,
+    // Cards
+    cardsItems: [],
+    cardsPage: 1,
+    cardsHasMore: true,
+    cardsLoading: false,
+    cardsQuery: '',
+    // Galaxy
+    galaxyAbort: null,
+    galaxyCleanup: null,
+    // Game
+    gameBusy: false,
+    gameScore: 0,
+    gameTotal: 0,
+    // Notes draft flush
+    noteFlushFn: null,
+    // Paper cache
+    papersById: new Map(),
+  };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  function toast(msg, ms = 2400) {
+    const el = $('#toast');
+    el.textContent = String(msg || '');
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeTruncateRaw(text, maxLen = 280) {
+    const s = String(text || '');
+    if (s.length <= maxLen) return s;
+    let cut = s.slice(0, maxLen);
+    const dollarCount = (cut.match(/\$/g) || []).length;
+    if (dollarCount % 2 === 1) {
+      const lastD = cut.lastIndexOf('$');
+      if (lastD > 0) cut = cut.slice(0, lastD);
+    }
+    return cut.trim() + '…';
+  }
+
+  function renderLatex(rawText) {
+    const text = String(rawText || '');
+    if (!window.katex || typeof window.katex.renderToString !== 'function') {
+      return esc(text).replace(/\n/g, '<br>');
+    }
+    const tokens = [];
+    const stash = (math, displayMode) => {
+      const idx = tokens.length;
+      try {
+        tokens.push(window.katex.renderToString(math.trim(), { displayMode, throwOnError: false, strict: false }));
+      } catch {
+        tokens.push(esc(math));
+      }
+      return `@@KATEX_${idx}@@`;
+    };
+    let tmp = text
+      .replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stash(m, true))
+      .replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => stash(m, true))
+      .replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => stash(m, false))
+      .replace(/(^|[^\\])\$([^\n$]+?)\$/g, (all, pre, m) => pre + stash(m, false));
+    tmp = esc(tmp).replace(/\n/g, '<br>');
+    return tmp.replace(/@@KATEX_(\d+)@@/g, (_, i) => tokens[Number(i)] || '');
+  }
+
+  function rememberPaper(p) {
+    if (p && (p.id || p.paper_id)) {
+      const pid = String(p.id || p.paper_id);
+      state.papersById.set(pid, Object.assign({ id: pid }, p));
+    }
+    return p;
+  }
+
+  function paperLinksHtml(p, digestDate = '') {
+    const pid = String(p.id || p.paper_id || '');
+    const res = p.resources || {};
+    const links = [];
+    const absUrl = p.url || p.abs_url || (pid && !pid.includes(':') ? `https://arxiv.org/abs/${pid}` : '');
+    const pdfUrl = p.pdf_url || res.pdf_url || (pid && !pid.includes(':') ? `https://arxiv.org/pdf/${pid}.pdf` : '');
+    const projectUrls = p.project_urls || res.project_urls || [];
+    const codeUrls = p.code_urls || res.code_urls || [];
+    const weightUrls = p.weight_urls || res.weight_urls || [];
+
+    if (absUrl) links.push(`<a class="btn sm" href="${esc(absUrl)}" target="_blank" rel="noopener">📄 原文</a>`);
+    if (pdfUrl) links.push(`<a class="btn sm" href="${esc(pdfUrl)}" target="_blank" rel="noopener">📕 PDF</a>`);
+    projectUrls.slice(0, 1).forEach(u => links.push(`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">🌐 主页</a>`));
+    codeUrls.slice(0, 1).forEach(u => links.push(`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">💻 GitHub</a>`));
+    weightUrls.slice(0, 1).forEach(u => links.push(`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">🤗 权重</a>`));
+
+    const localPdf = res.local_pdf_path ? res.local_pdf_path.split(/[\\/]/).pop() : '';
+    if (digestDate && localPdf) {
+      links.push(`<button class="btn sm" data-pc-date="${esc(digestDate)}" data-pc-file="${esc(localPdf)}">🖥️ 电脑打开本地PDF</button>`);
+    }
+    return links.join(' ');
+  }
+
+  function showAuthOverlay(show) {
+    $('#authOverlay').classList.toggle('open', !!show);
+  }
+
+  async function api(url, opts = {}) {
+    const init = {
+      method: opts.method || 'GET',
+      headers: Object.assign({}, opts.headers || {}),
+      signal: opts.signal,
+    };
+    if (opts.body !== undefined) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    const resp = await fetch(url, init);
+    if (resp.status === 401) {
+      showAuthOverlay(true);
+      throw new Error('需要验证远程访问口令');
+    }
+    const ct = resp.headers.get('content-type') || '';
+    const data = ct.includes('application/json') ? await resp.json() : await resp.text();
+    if (!resp.ok) {
+      const detail = (data && typeof data === 'object') ? (data.detail || data.message || JSON.stringify(data)) : String(data);
+      throw new Error(detail || `HTTP ${resp.status}`);
+    }
+    return data;
+  }
+
+  /* === Wallpaper & Video Lifecycle === */
+  function syncBgVideoPlayback() {
+    const vid = $('#bgVideo');
+    if (!vid) return;
+    const customActive = state.activeWp === 'custom' && !!localStorage.getItem(CUSTOM_WP_KEY);
+    const shouldPlay = state.activeWp === 'video' && !customActive && !state.sheetOpen && !document.hidden;
+    if (shouldPlay) {
+      vid.style.display = 'block';
+      vid.style.opacity = '1';
+      const pr = vid.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+    } else {
+      vid.pause();
+      if (state.activeWp !== 'video' || customActive) {
+        vid.style.opacity = '0';
+        vid.style.display = 'none';
+      }
+    }
+  }
+
+  function applyMobileWallpaper(key) {
+    const bgImg = $('#bgImage');
+    const scrim = $('#wpScrim');
+    const customData = localStorage.getItem(CUSTOM_WP_KEY);
+    if (key === 'custom' && !customData) {
+      openSheet('settings');
+      toast('请先在设置里选择一张自定义手机壁纸');
+      return;
+    }
+    state.activeWp = key;
+    localStorage.setItem(ACTIVE_WP_KEY, key);
+    $$('.wp-chip').forEach(ch => ch.classList.toggle('active', ch.dataset.wp === key));
+
+    if (key === 'video') {
+      bgImg.style.opacity = '0';
+      bgImg.style.backgroundImage = 'none';
+      scrim.style.background = 'linear-gradient(180deg,rgba(7,11,20,.42) 0%,rgba(7,11,20,.24) 45%,rgba(7,11,20,.64) 100%)';
+    } else if (key === 'custom' && customData) {
+      const dim = Number(localStorage.getItem(CUSTOM_DIM_KEY) || 48);
+      bgImg.style.backgroundImage = `url("${customData}")`;
+      bgImg.style.opacity = '1';
+      scrim.style.background = `rgba(5,9,18,${Math.max(0.2, Math.min(0.92, dim / 100))})`;
+    } else if (MOBILE_WALLPAPERS[key]) {
+      bgImg.style.backgroundImage = `url("${MOBILE_WALLPAPERS[key]}")`;
+      bgImg.style.opacity = '1';
+      scrim.style.background = 'linear-gradient(180deg,rgba(7,11,20,.44) 0%,rgba(7,11,20,.28) 45%,rgba(7,11,20,.68) 100%)';
+    }
+    syncBgVideoPlayback();
+  }
+
+  document.addEventListener('visibilitychange', syncBgVideoPlayback);
+
+  /* === Sub Modal === */
+  function openSubModal(title, html) {
+    $('#subModalTitle').textContent = title;
+    $('#subModalBody').innerHTML = html;
+    $('#subModal').classList.add('open');
+  }
+  async function closeSubModal() {
+    if (typeof state.noteFlushFn === 'function') {
+      try { await state.noteFlushFn(); } catch {}
+      state.noteFlushFn = null;
+    }
+    $('#subModal').classList.remove('open');
+  }
+  $('#subModalClose').addEventListener('click', closeSubModal);
+  $('#subModal').addEventListener('click', (e) => { if (e.target === $('#subModal')) closeSubModal(); });
+
+  /* === Shared Paper Actions === */
+  async function remoteOpenPdfOnPc(dateStr, filename) {
+    try {
+      const res = await api('/api/pc/open-pdf', { method: 'POST', body: { date: dateStr, filename: filename || '' } });
+      toast(res.opened ? '✅ 已在电脑端打开本地 PDF' : (res.error || res.message || '电脑端未找到对应本地 PDF'));
+    } catch (err) {
+      toast('电脑端打开 PDF 失败：' + err.message);
+    }
+  }
+
+  async function likeAndFavorite(paperId) {
+    const p = state.papersById.get(String(paperId)) || { id: paperId, title: paperId };
+    try {
+      await api('/api/actions/like-and-email', {
+        method: 'POST',
+        body: {
+          paper_id: String(paperId),
+          source_mode: 'tok',
+          title: p.title || String(paperId),
+          url: p.url || '',
+          score: Number(p.relevancy_score || p.score || 0),
+          summary: safeTruncateRaw(p.abstract || p.summary || '', 240),
+          send_email: false,
+        },
+      });
+      toast('❤️ 已点赞并收录到永久收藏夹');
+    } catch (err) {
+      toast('收藏同步失败：' + err.message);
+    }
+  }
+
+  async function openPaperCommentsModal(paperId) {
+    const p = state.papersById.get(String(paperId)) || { id: paperId, title: paperId };
+    openSubModal(`💬 本机论文评论 · ${safeTruncateRaw(p.title || paperId, 26)}`, '<p class="muted">正在加载本机评论区...</p>');
+    async function refresh() {
+      try {
+        const rec = await api(`/api/notes/${encodeURIComponent(paperId)}`);
+        const items = rec.comments || [];
+        const listHtml = items.length
+          ? items.map(c => `<div class="card" style="padding:10px;margin-bottom:8px">
+              <div class="row" style="justify-content:space-between;font-size:11.5px;color:var(--muted)">
+                <span><strong>${esc(c.author || '研究员')}</strong></span>
+                <div class="row" style="gap:6px">
+                  <span>${esc((c.created_at || '').slice(0, 16).replace('T', ' '))}</span>
+                  ${c.id ? `<button class="btn sm danger" data-del-cm="${esc(c.id)}">删</button>` : ''}
+                </div>
+              </div>
+              <div style="margin-top:6px;font-size:13.5px;line-height:1.5">${renderLatex(c.content || '')}</div>
+            </div>`).join('')
+          : '<p class="muted">这篇论文还没有评论，来写下第一条批注吧。</p>';
+        $('#subModalBody').innerHTML = `
+          <div style="margin-bottom:10px">${listHtml}</div>
+          <input id="locCmAuthor" class="input" placeholder="你的昵称（默认：手机端研究员）" style="margin-bottom:8px" />
+          <textarea id="locCmText" class="textarea" placeholder="写下对该论文方法、实验或公式的看法..."></textarea>
+          <div class="row" style="margin-top:8px;justify-content:flex-end">
+            <button id="locCmSubmit" class="btn primary">发布评论</button>
+          </div>`;
+        $$('[data-del-cm]', $('#subModalBody')).forEach(btn => btn.addEventListener('click', async () => {
+          await api(`/api/notes/${encodeURIComponent(paperId)}/comments/${encodeURIComponent(btn.dataset.delCm)}`, { method: 'DELETE' });
+          toast('评论已删除');
+          refresh();
+        }));
+        $('#locCmSubmit').addEventListener('click', async () => {
+          const text = ($('#locCmText').value || '').trim();
+          const author = ($('#locCmAuthor').value || '').trim() || '手机端研究员';
+          if (!text) return toast('请输入评论内容');
+          try {
+            await api(`/api/notes/${encodeURIComponent(paperId)}/comments`, {
+              method: 'POST',
+              body: { author, content: text },
+            });
+            toast('评论已保存到本机');
+            refresh();
+          } catch (e) { toast('发布失败：' + e.message); }
+        });
+      } catch (e) {
+        $('#subModalBody').innerHTML = `<div class="banner err">加载评论失败：${esc(e.message)}</div>`;
+      }
+    }
+    refresh();
+  }
+
+  async function openPaperNoteModal(paperId) {
+    const p = state.papersById.get(String(paperId)) || { id: paperId, title: paperId };
+    openSubModal(`📝 论文笔记 · ${safeTruncateRaw(p.title || paperId, 26)}`, '<p class="muted">加载最新笔记中...</p>');
+    let currentNote = '';
+    try {
+      const rec = await api(`/api/notes/${encodeURIComponent(paperId)}`);
+      currentNote = rec.note || '';
+    } catch {}
+    $('#subModalBody').innerHTML = `
+      <p class="muted" style="margin-top:0">${esc(p.title || paperId)}</p>
+      <textarea id="quickNoteArea" class="textarea" style="min-height:160px" placeholder="记录核心思路、实验结论或可借鉴的模块（自动同步本机）...">${esc(currentNote)}</textarea>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <span id="quickNoteState" class="muted">输入后自动保存</span>
+        <button id="quickNoteSaveBtn" class="btn primary">立即保存</button>
+      </div>`;
+    let timer = null;
+    let dirty = false;
+    const doSave = async () => {
+      if (!dirty) return;
+      dirty = false;
+      const area = $('#quickNoteArea');
+      if (!area) return;
+      const val = area.value;
+      const stEl = $('#quickNoteState');
+      if (stEl) stEl.textContent = '正在保存...';
+      try {
+        await api(`/api/notes/${encodeURIComponent(paperId)}`, { method: 'POST', body: { note: val } });
+        if (stEl) stEl.textContent = '✅ 已同步到本机';
+      } catch (e) {
+        dirty = true;
+        if (stEl) stEl.textContent = '❌ 保存失败：' + e.message;
+      }
+    };
+    state.noteFlushFn = () => { clearTimeout(timer); return doSave(); };
+    $('#quickNoteArea').addEventListener('input', () => {
+      dirty = true;
+      clearTimeout(timer);
+      $('#quickNoteState').textContent = '待保存...';
+      timer = setTimeout(doSave, 650);
+    });
+    $('#quickNoteSaveBtn').addEventListener('click', () => { dirty = true; clearTimeout(timer); doSave(); });
+  }
+
+  document.addEventListener('click', (e) => {
+    const pcBtn = e.target.closest('[data-pc-date]');
+    if (pcBtn) { e.preventDefault(); remoteOpenPdfOnPc(pcBtn.dataset.pcDate, pcBtn.dataset.pcFile); return; }
+    const cmBtn = e.target.closest('[data-paper-comments]');
+    if (cmBtn) { e.preventDefault(); openPaperCommentsModal(cmBtn.dataset.paperComments); return; }
+    const ntBtn = e.target.closest('[data-paper-note]');
+    if (ntBtn) { e.preventDefault(); openPaperNoteModal(ntBtn.dataset.paperNote); return; }
+    const favBtn = e.target.closest('[data-paper-like]');
+    if (favBtn) { e.preventDefault(); likeAndFavorite(favBtn.dataset.paperLike); return; }
+  });
+
+  /* === Sheet Lifecycle === */
+  async function closeSheet() {
+    if (typeof state.noteFlushFn === 'function') {
+      try { await state.noteFlushFn(); } catch {}
+      state.noteFlushFn = null;
+    }
+    if (state.galaxyAbort) { state.galaxyAbort.abort(); state.galaxyAbort = null; }
+    if (state.galaxyCleanup) { state.galaxyCleanup(); state.galaxyCleanup = null; }
+    const body = $('#sheetBody');
+    body.onscroll = null;
+    body.classList.remove('no-pad');
+    body.innerHTML = '';
+    $('#sheetExtra').innerHTML = '';
+    $('#sheet').classList.remove('open');
+    state.sheetOpen = false;
+    state.activeModule = null;
+    $$('.dock-item').forEach(d => d.classList.remove('active'));
+    syncBgVideoPlayback();
+  }
+  $('#sheetClose').addEventListener('click', closeSheet);
+
+  async function openSheet(mod) {
+    if (state.sheetOpen) await closeSheet();
+    state.sheetOpen = true;
+    state.activeModule = mod;
+    $('#sheet').classList.add('open');
+    $$('.dock-item').forEach(d => d.classList.toggle('active', d.dataset.open === mod));
+    syncBgVideoPlayback();
+
+    const titles = {
+      tok: '📱 抖音刷论文',
+      swipe: '💘 探探筛论文',
+      cards: '🃏 卡片流检索',
+      galaxy: '🌌 论文星河',
+      buzz: '🔥 全网热榜',
+      digest: '📰 每日硬核日报',
+      poster: '🖼️ 学术海报工坊',
+      video: '🎬 解说视频工坊',
+      idea: '💡 新点子查重',
+      notes: '📝 笔记与收藏夹',
+      community: '💬 共享评论广场',
+      game: '🎲 猜真假 (arXiv vs snarXiv)',
+      connect: '📡 连接与遥控电脑',
+      settings: '⚙️ 偏好与手机设置',
+    };
+    $('#sheetTitle').textContent = titles[mod] || mod;
+    const body = $('#sheetBody');
+    body.onscroll = null;
+    body.classList.remove('no-pad');
+
+    try {
+      if (mod === 'tok') await renderTok();
+      else if (mod === 'swipe') await renderSwipe();
+      else if (mod === 'cards') await renderCards();
+      else if (mod === 'galaxy') await renderGalaxy();
+      else if (mod === 'buzz') await renderBuzz();
+      else if (mod === 'digest') await renderDigest();
+      else if (mod === 'poster') await renderPoster();
+      else if (mod === 'video') await renderVideo();
+      else if (mod === 'idea') await renderIdea();
+      else if (mod === 'notes') await renderNotes();
+      else if (mod === 'community') await renderCommunity();
+      else if (mod === 'game') await renderGame();
+      else if (mod === 'connect') await renderConnect();
+      else if (mod === 'settings') await renderSettings();
+    } catch (err) {
+      body.innerHTML = `<div class="banner err">模块加载失败：${esc(err.message)}</div>`;
+    }
+  }
+
+  /* === 1. Tok Vertical Stream === */
+  async function renderTok() {
+    const body = $('#sheetBody');
+    body.classList.add('no-pad');
+    body.innerHTML = '<div class="tok-feed" id="tokFeed"><div style="padding:20px" class="muted">正在拉取实时论文流...</div></div>';
+    const feed = $('#tokFeed');
+    state.tokItems = [];
+    state.tokPage = 1;
+    state.tokHasMore = true;
+    state.tokLoading = false;
+
+    const loadMore = async () => {
+      if (state.tokLoading || !state.tokHasMore) return;
+      state.tokLoading = true;
+      try {
+        const res = await api(`/api/feed?page=${state.tokPage}&page_size=12`);
+        const items = res.items || [];
+        state.tokHasMore = Boolean(res.has_more);
+        state.tokPage += 1;
+        if (state.tokItems.length === 0) feed.innerHTML = '';
+        if (items.length === 0 && state.tokItems.length === 0) {
+          feed.innerHTML = '<div style="padding:24px" class="muted">暂无可展示论文，请检查网络或切换模式。</div>';
+          return;
+        }
+        items.forEach(p => {
+          rememberPaper(p);
+          state.tokItems.push(p);
+          const slide = document.createElement('article');
+          slide.className = 'tok-slide';
+          slide.dataset.pid = p.id || '';
+          slide.innerHTML = `
+            <div>
+              <div class="row" style="justify-content:space-between">
+                <span class="tag">${esc(p.source || 'arXiv')} · ${esc((p.published || '').slice(0, 10))}</span>
+                <span class="tag ok">${esc((p.categories || []).slice(0, 2).join(', ') || 'AI')}</span>
+              </div>
+              <h3 class="tok-title">${renderLatex(p.title || '')}</h3>
+              <div class="muted" style="margin-bottom:8px">${esc(String(Array.isArray(p.authors)?p.authors.join(', '):(p.authors||'')).slice(0, 120))}</div>
+              <div class="tok-abs">${renderLatex(p.abstract || p.summary || '')}</div>
+            </div>
+            <div>
+              <div class="row" style="margin:12px 0 8px">${paperLinksHtml(p)}</div>
+              <div class="row" style="justify-content:space-between">
+                <div class="row">
+                  <button class="btn sm ok" data-paper-like="${esc(p.id)}">❤️ 点赞收藏</button>
+                  <button class="btn sm" data-paper-note="${esc(p.id)}">📝 笔记</button>
+                  <button class="btn sm" data-paper-comments="${esc(p.id)}">💬 评论</button>
+                </div>
+                <span class="muted">双击屏幕点赞</span>
+              </div>
+            </div>
+            <div class="tok-heart">❤️</div>`;
+          feed.appendChild(slide);
+        });
+      } catch (e) {
+        toast('加载更多失败：' + e.message);
+      } finally {
+        state.tokLoading = false;
+      }
+    };
+
+    let lastTap = 0;
+    feed.addEventListener('click', (e) => {
+      if (e.target.closest('button,a')) return;
+      const slide = e.target.closest('.tok-slide');
+      if (!slide) return;
+      const now = Date.now();
+      if (now - lastTap < 320) {
+        const pid = slide.dataset.pid;
+        const heart = $('.tok-heart', slide);
+        if (heart) {
+          heart.classList.add('pop');
+          setTimeout(() => heart.classList.remove('pop'), 650);
+        }
+        if (pid) likeAndFavorite(pid);
+      }
+      lastTap = now;
+    });
+
+    feed.addEventListener('scroll', () => {
+      if (feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 480) loadMore();
+    }, { passive: true });
+
+    await loadMore();
+  }
+
+  /* === 2. PaperSwipe (Tantan) === */
+  async function renderSwipe() {
+    const body = $('#sheetBody');
+    body.innerHTML = `
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <span class="muted">左滑跳过 · 右滑加入「24 小时待精读清单」</span>
+        <button class="btn sm" id="swipeToReading">📋 待精读清单</button>
+      </div>
+      <div class="swipe-stage" id="swipeStage"><div class="muted">正在加载待筛选论文...</div></div>
+      <div class="swipe-controls">
+        <button class="swipe-fab nope" id="btnSwipeNope" title="跳过">✕</button>
+        <button class="swipe-fab" id="btnSwipeNote" title="笔记">📝</button>
+        <button class="swipe-fab like" id="btnSwipeLike" title="加入24h待精读">♥</button>
+      </div>`;
+    $('#swipeToReading').addEventListener('click', () => openSheet('notes'));
+
+    state.swipeQueue = [];
+    state.swipePage = 1;
+    state.swipeHasMore = true;
+    state.swipeLoading = false;
+    state.swipeBusy = false;
+
+    const refill = async () => {
+      if (state.swipeLoading || !state.swipeHasMore) return;
+      state.swipeLoading = true;
+      try {
+        const res = await api(`/api/feed?page=${state.swipePage}&page_size=15`);
+        const items = res.items || [];
+        state.swipeHasMore = Boolean(res.has_more);
+        state.swipePage += 1;
+        items.forEach(p => { rememberPaper(p); state.swipeQueue.push(p); });
+      } catch (e) {
+        toast('拉取论文失败：' + e.message);
+      } finally {
+        state.swipeLoading = false;
+      }
+    };
+
+    const commitSwipe = (dir) => {
+      if (state.swipeBusy || state.swipeQueue.length === 0) return;
+      const card = $('#activeSwipeCard');
+      const paper = state.swipeQueue.shift();
+      state.swipeBusy = true;
+      if (card) {
+        card.style.transform = `translate(${dir === 'right' ? 420 : -420}px,-24px) rotate(${dir === 'right' ? 20 : -20}deg)`;
+        card.style.opacity = '0';
+      }
+      if (dir === 'right' && paper) {
+        api('/api/reading-list', {
+          method: 'POST',
+          body: {
+            paper_id: String(paper.id),
+            title: paper.title || String(paper.id),
+            url: paper.url || '',
+            score: Number(paper.relevancy_score || paper.score || 0),
+          },
+        }).then(() => toast('♥ 已加入 24h 待精读清单'))
+          .catch(err => toast('加入清单失败：' + err.message));
+      }
+      setTimeout(() => {
+        state.swipeBusy = false;
+        if (state.swipeQueue.length < 3 && state.swipeHasMore) refill().then(drawTopCard);
+        drawTopCard();
+      }, 210);
+    };
+
+    const drawTopCard = () => {
+      const stage = $('#swipeStage');
+      if (!stage) return;
+      if (state.swipeQueue.length === 0) {
+        stage.innerHTML = `<div class="card" style="text-align:center">
+          <p class="muted">${state.swipeLoading ? '正在加载下一批论文...' : '当前队列已刷完'}</p>
+          <button class="btn primary" id="swipeReload">继续加载更多</button>
+        </div>`;
+        $('#swipeReload')?.addEventListener('click', () => refill().then(drawTopCard));
+        return;
+      }
+      const p = state.swipeQueue[0];
+      stage.innerHTML = `
+        <article class="swipe-card" id="activeSwipeCard">
+          <div class="swipe-stamp like">待精读 ♥</div>
+          <div class="swipe-stamp nope">跳过 ✕</div>
+          <div class="row" style="margin-bottom:8px">
+            <span class="tag">${esc(p.source || 'arXiv')}</span>
+            <span class="tag">${esc((p.published || '').slice(0, 10))}</span>
+          </div>
+          <h3 style="margin:6px 0 8px;font-size:17px;line-height:1.38">${renderLatex(p.title || '')}</h3>
+          <div class="muted" style="margin-bottom:8px">${esc((p.authors || []).slice(0, 3).join(', '))}</div>
+          <div style="font-size:13px;line-height:1.6;color:#e2e8f0">${renderLatex(safeTruncateRaw(p.abstract || p.summary || '', 420))}</div>
+          <div class="row" style="margin-top:12px">${paperLinksHtml(p)}</div>
+        </article>`;
+
+      const card = $('#activeSwipeCard');
+      const likeStamp = $('.swipe-stamp.like', card);
+      const nopeStamp = $('.swipe-stamp.nope', card);
+      let startX = 0, startY = 0, dx = 0, dy = 0, tracking = false;
+
+      const resetCard = () => {
+        tracking = false;
+        card.classList.remove('dragging');
+        card.style.transform = '';
+        likeStamp.style.opacity = '0';
+        nopeStamp.style.opacity = '0';
+      };
+
+      card.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('a,button')) return;
+        tracking = true;
+        startX = e.clientX; startY = e.clientY; dx = 0; dy = 0;
+        card.classList.add('dragging');
+        try { card.setPointerCapture(e.pointerId); } catch {}
+      });
+      card.addEventListener('pointermove', (e) => {
+        if (!tracking) return;
+        dx = e.clientX - startX; dy = e.clientY - startY;
+        if (Math.abs(dx) < 8 && Math.abs(dy) > 18) return;
+        card.style.transform = `translate(${dx}px,${dy * 0.25}px) rotate(${dx * 0.05}deg)`;
+        const ratio = Math.min(1, Math.abs(dx) / 95);
+        likeStamp.style.opacity = dx > 12 ? String(ratio) : '0';
+        nopeStamp.style.opacity = dx < -12 ? String(ratio) : '0';
+      });
+      card.addEventListener('pointerup', () => {
+        if (!tracking) return;
+        tracking = false;
+        card.classList.remove('dragging');
+        if (dx > 90) commitSwipe('right');
+        else if (dx < -90) commitSwipe('left');
+        else resetCard();
+      });
+      card.addEventListener('pointercancel', resetCard);
+    };
+
+    $('#btnSwipeNope').addEventListener('click', () => commitSwipe('left'));
+    $('#btnSwipeLike').addEventListener('click', () => commitSwipe('right'));
+    $('#btnSwipeNote').addEventListener('click', () => {
+      const p = state.swipeQueue[0];
+      if (p) openPaperNoteModal(p.id);
+    });
+
+    await refill();
+    drawTopCard();
+  }
+
+  /* === 3. Cards Stream + Search === */
+  async function renderCards() {
+    const body = $('#sheetBody');
+    body.innerHTML = `
+      <div class="row" style="margin-bottom:10px;flex-wrap:nowrap">
+        <input id="cardsSearchInput" class="input" placeholder="输入关键词搜索 arXiv 论文..." value="${esc(state.cardsQuery)}" />
+        <button id="cardsSearchBtn" class="btn primary" style="flex-shrink:0">搜索</button>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span id="cardsModeHint" class="muted">实时最新论文流（无翻页上限）</span>
+        <button id="cardsResetBtn" class="btn sm" style="display:none">切回实时流</button>
+      </div>
+      <div id="cardsList"></div>
+      <div style="text-align:center;margin:12px 0">
+        <button id="cardsMoreBtn" class="btn">加载更多论文</button>
+      </div>`;
+
+    const listEl = $('#cardsList');
+    const resetBtn = $('#cardsResetBtn');
+    const hintEl = $('#cardsModeHint');
+    const moreBtn = $('#cardsMoreBtn');
+
+    const loadCards = async (reset = false) => {
+      if (state.cardsLoading) return;
+      if (reset) {
+        state.cardsItems = [];
+        state.cardsPage = 1;
+        state.cardsHasMore = true;
+        listEl.innerHTML = '<p class="muted">正在加载...</p>';
+      }
+      if (!state.cardsHasMore) return;
+      state.cardsLoading = true;
+      moreBtn.disabled = true;
+      try {
+        const res = await api(`/api/feed?page=${state.cardsPage}&page_size=16&q=${encodeURIComponent(state.cardsQuery)}`);
+        const items = res.items || [];
+        state.cardsHasMore = Boolean(res.has_more);
+        state.cardsPage += 1;
+        if (reset) listEl.innerHTML = '';
+        resetBtn.style.display = state.cardsQuery ? 'inline-flex' : 'none';
+        hintEl.textContent = state.cardsQuery ? `关键词检索：“${state.cardsQuery}”` : '实时最新论文流（无翻页上限）';
+
+        if (items.length === 0 && state.cardsItems.length === 0) {
+          listEl.innerHTML = '<div class="card"><p class="muted">未找到匹配论文，请尝试更换关键词。</p></div>';
+        } else {
+          items.forEach(p => {
+            rememberPaper(p);
+            state.cardsItems.push(p);
+            const el = document.createElement('article');
+            el.className = 'card';
+            el.innerHTML = `
+              <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                <span class="tag">${esc(p.source || 'arXiv')} · ${esc((p.published || '').slice(0, 10))}</span>
+                <span class="tag">${esc((p.categories || []).slice(0, 2).join(', '))}</span>
+              </div>
+              <h3>${renderLatex(p.title || '')}</h3>
+              <div class="muted" style="margin-bottom:6px">${esc(String(Array.isArray(p.authors)?p.authors.join(', '):(p.authors||'')).slice(0, 120))}</div>
+              <div style="font-size:13px;line-height:1.58;color:#e2e8f0">${renderLatex(safeTruncateRaw(p.abstract || p.summary || '', 300))}</div>
+              <div class="row" style="margin-top:10px">
+                ${paperLinksHtml(p)}
+                <button class="btn sm ok" data-paper-like="${esc(p.id)}">❤️</button>
+                <button class="btn sm" data-paper-note="${esc(p.id)}">📝</button>
+                <button class="btn sm" data-paper-comments="${esc(p.id)}">💬</button>
+              </div>`;
+            listEl.appendChild(el);
+          });
+        }
+        moreBtn.style.display = state.cardsHasMore ? 'inline-flex' : 'none';
+      } catch (e) {
+        toast('加载失败：' + e.message);
+      } finally {
+        state.cardsLoading = false;
+        moreBtn.disabled = false;
+      }
+    };
+
+    const doSearch = () => {
+      state.cardsQuery = ($('#cardsSearchInput').value || '').trim();
+      loadCards(true);
+    };
+    $('#cardsSearchBtn').addEventListener('click', doSearch);
+    $('#cardsSearchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+    resetBtn.addEventListener('click', () => {
+      state.cardsQuery = '';
+      $('#cardsSearchInput').value = '';
+      loadCards(true);
+    });
+    moreBtn.addEventListener('click', () => loadCards(false));
+
+    await loadCards(true);
+  }
+
+  /* === 4. Galaxy Star Map === */
+  async function renderGalaxy() {
+    const body = $('#sheetBody');
+    body.classList.add('no-pad');
+    body.innerHTML = `
+      <div class="galaxy-wrap">
+        <canvas id="galaxyCanvas"></canvas>
+        <div class="galaxy-hud">
+          <span class="tag" id="galaxyCount">正在生成星河...</span>
+          <div class="row" style="gap:4px">
+            <button class="btn sm" id="gxZoomIn">＋</button>
+            <button class="btn sm" id="gxZoomOut">－</button>
+            <button class="btn sm" id="gxReset">重置</button>
+          </div>
+        </div>
+        <div class="galaxy-detail" id="galaxyDetail"></div>
+      </div>`;
+
+    if (state.galaxyAbort) state.galaxyAbort.abort();
+    const ac = new AbortController();
+    state.galaxyAbort = ac;
+
+    let data;
+    try {
+      data = await api('/api/galaxy?page_size=120', { signal: ac.signal });
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      $('#galaxyCount').textContent = '星河加载失败';
+      return;
+    }
+    if (ac.signal.aborted) return;
+
+    const nodes = (data.nodes || []).map(n => { rememberPaper(n); return n; });
+    const clusters = data.clusters || [];
+    $('#galaxyCount').textContent = `${nodes.length} 颗论文星 · ${clusters.length} 个星团`;
+
+    const canvas = $('#galaxyCanvas');
+    const ctx = canvas.getContext('2d');
+    const palette = ['#7dd3fc', '#a78bfa', '#34d399', '#fbbf24', '#f472b6', '#fb7185', '#60a5fa'];
+    let scale = 1, panX = 0, panY = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    };
+
+    const toScreen = (nx, ny) => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      return [w / 2 + (nx - 0.5) * w * 0.84 * scale + panX, h / 2 + (ny - 0.5) * h * 0.78 * scale + panY];
+    };
+
+    const draw = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040712';
+      ctx.fillRect(0, 0, w, h);
+
+      clusters.forEach((c, idx) => {
+        const [cx, cy] = toScreen(c.x ?? 0.5, c.y ?? 0.5);
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.font = '600 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(c.label || `星团 ${idx + 1}`, cx, cy - 16);
+      });
+
+      nodes.forEach((n) => {
+        const [sx, sy] = toScreen(n.x ?? 0.5, n.y ?? 0.5);
+        const col = palette[(n.cluster_id || 0) % palette.length];
+        const r = Math.max(4, Math.min(10, (n.radius || 5) * Math.sqrt(scale)));
+        ctx.beginPath();
+        ctx.arc(sx, sy, r + 4, 0, Math.PI * 2);
+        ctx.fillStyle = col + '28';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+      });
+    };
+
+    let dragging = false, lx = 0, ly = 0, moved = 0;
+    const onDown = (e) => { dragging = true; lx = e.clientX; ly = e.clientY; moved = 0; };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      moved += Math.hypot(dx, dy);
+      panX += dx; panY += dy;
+      draw();
+    };
+    const onUp = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (moved < 10) {
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left, py = e.clientY - rect.top;
+        let best = null, bestD = 26;
+        nodes.forEach(n => {
+          const [sx, sy] = toScreen(n.x ?? 0.5, n.y ?? 0.5);
+          const d = Math.hypot(sx - px, sy - py);
+          if (d < bestD) { bestD = d; best = n; }
+        });
+        const det = $('#galaxyDetail');
+        if (best) {
+          det.classList.add('open');
+          det.innerHTML = `
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <span class="tag">${esc(best.cluster || best.source || '星团')}</span>
+              <button class="btn sm" id="gxCloseDet">✕</button>
+            </div>
+            <h4 style="margin:0 0 6px;font-size:14.5px">${renderLatex(best.title || '')}</h4>
+            <div class="muted" style="margin-bottom:8px">${renderLatex(safeTruncateRaw(best.abstract || best.summary || '', 220))}</div>
+            <div class="row">
+              ${paperLinksHtml(best)}
+              <button class="btn sm ok" data-paper-like="${esc(best.id)}">❤️</button>
+              <button class="btn sm" data-paper-note="${esc(best.id)}">📝</button>
+            </div>`;
+          $('#gxCloseDet').addEventListener('click', () => det.classList.remove('open'));
+        } else {
+          det.classList.remove('open');
+        }
+      }
+    };
+
+    canvas.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('resize', resize);
+
+    $('#gxZoomIn').addEventListener('click', () => { scale = Math.min(3.5, scale * 1.25); draw(); });
+    $('#gxZoomOut').addEventListener('click', () => { scale = Math.max(0.5, scale / 1.25); draw(); });
+    $('#gxReset').addEventListener('click', () => { scale = 1; panX = 0; panY = 0; draw(); });
+
+    state.galaxyCleanup = () => {
+      canvas.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('resize', resize);
+    };
+    resize();
+  }
+
+  /* === 5. Social Buzz === */
+  async function renderBuzz() {
+    const body = $('#sheetBody');
+    body.innerHTML = '<p class="muted">正在聚合 Hugging Face Daily Papers 与 Emergent Mind 热榜...</p>';
+    const res = await api('/api/buzz');
+    const items = res.items || [];
+    const st = res.sources_status || {};
+    const statusBanner = Object.keys(st).length
+      ? `<div class="banner info">热榜源状态：${Object.entries(st).map(([k, v]) => `${esc(k)}: ${esc(v.ok ? (v.count + ' 篇') : (v.error || '暂不可用'))}`).join(' · ')}</div>`
+      : '';
+    body.innerHTML = statusBanner + (items.length
+      ? items.map(p => {
+          rememberPaper(p);
+          return `<article class="card">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <span class="tag warn">🔥 ${esc(p.source || '热榜')}</span>
+              ${p.upvotes ? `<span class="tag ok">▲ ${esc(p.upvotes)}</span>` : ''}
+            </div>
+            <h3>${renderLatex(p.title || '')}</h3>
+            <div class="muted" style="margin-bottom:8px">${renderLatex(safeTruncateRaw(p.abstract || p.summary || '', 260))}</div>
+            <div class="row">
+              ${paperLinksHtml(p)}
+              <button class="btn sm ok" data-paper-like="${esc(p.id)}">❤️</button>
+              <button class="btn sm" data-paper-comments="${esc(p.id)}">💬</button>
+            </div>
+          </article>`;
+        }).join('')
+      : '<div class="card"><p class="muted">当前未能拉取到热榜论文，请稍后重试。</p></div>');
+  }
+
+  /* === 6. Daily Digest + Rejected Log + Local Outbox + Remote Trigger === */
+  async function renderDigest() {
+    const body = $('#sheetBody');
+    body.innerHTML = '<p class="muted">正在读取每日日报与历史日期...</p>';
+    const [datesRes, statusRes, outboxRes] = await Promise.all([
+      api('/api/digests').catch(() => ({ dates: [] })),
+      api('/api/status').catch(() => ({})),
+      api('/api/email/outbox').catch(() => ({ items: [] })),
+    ]);
+    const dates = datesRes.dates || [];
+    const selectedDate = dates[0] || '';
+    const schedEnabled = statusRes.scheduler_enabled !== false;
+    const schedPaused = Boolean(statusRes.scheduler_paused);
+
+    body.innerHTML = `
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <strong>遥控抓取与定时任务</strong>
+            <div class="muted">${!schedEnabled ? '定时调度器已禁用 (--no-scheduler)' : (schedPaused ? '⏸️ 每日定时任务已暂停' : '⏰ 每日定时任务运行中')}</div>
+          </div>
+          <div class="row">
+            <button class="btn primary sm" id="dgRunNow">🚀 立即抓取</button>
+            <button class="btn sm" id="dgSendLocal">📥 写入本机收件箱</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <select id="dgDateSel" class="select" style="flex:1">
+            ${dates.length ? dates.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('') : '<option value="">暂无日报记录</option>'}
+          </select>
+          ${schedEnabled ? `<button class="btn sm" id="dgToggleSched">${schedPaused ? '恢复定时' : '暂停定时'}</button>` : ''}
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-dtab="top">🏆 精选 Top 10</button>
+        <button class="tab-btn" data-dtab="rejected">🚫 被拒论文日志</button>
+        <button class="tab-btn" data-dtab="outbox">📬 本机收件箱 (${(outboxRes.items || []).length})</button>
+      </div>
+      <div id="dgContent"></div>`;
+
+    let curTab = 'top';
+    let curDate = selectedDate;
+
+    const loadTab = async () => {
+      const box = $('#dgContent');
+      if (curTab === 'outbox') {
+        const ob = await api('/api/email/outbox').catch(() => ({ items: [] }));
+        const list = ob.items || [];
+        box.innerHTML = list.length
+          ? list.map(m => {
+              const mid = encodeURIComponent(m.id || '');
+              return `<div class="card">
+                <h4>${esc(m.subject || m.id || '日报邮件')}</h4>
+                <div class="muted" style="margin-bottom:8px">${esc(m.created_at || m.time || '')} · 附件 ${esc((m.attachments || []).length || m.attachment_count || 0)} 份</div>
+                <div class="row">
+                  <a class="btn sm primary" href="/api/email/outbox/${mid}/html" target="_blank">📖 在线阅读</a>
+                  <a class="btn sm" href="/api/email/outbox/${mid}/eml" download>⬇️ 下载 .eml</a>
+                </div>
+              </div>`;
+            }).join('')
+          : '<div class="card"><p class="muted">本机收件箱为空，可点击上方「写入本机收件箱」生成离线日报邮件。</p></div>';
+        return;
+      }
+      if (!curDate) {
+        box.innerHTML = '<div class="card"><p class="muted">尚未生成日报，点击上方「🚀 立即抓取」即可运行反拼接筛选。</p></div>';
+        return;
+      }
+      if (curTab === 'rejected') {
+        const rej = await api(`/api/rejected/${encodeURIComponent(curDate)}`).catch(() => ({ rejected: [] }));
+        const arr = rej.rejected || [];
+        box.innerHTML = arr.length
+          ? arr.map(p => `<div class="card">
+              <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                <span class="tag danger">淘汰 · ${esc(p.relevancy_score ?? p.score ?? '<3.0')} 分</span>
+                ${p.is_engineering_stitching || p.is_pure_stitching ? '<span class="tag warn">⚠️ 工程拼接标记</span>' : ''}
+              </div>
+              <h4>${renderLatex(p.title || '')}</h4>
+              <div class="muted">${esc(p.reject_reason || p.rejection_reason || p.summary || '未达到硬核创新阈值')}</div>
+            </div>`).join('')
+          : '<div class="card"><p class="muted">该日期没有被拒论文日志记录。</p></div>';
+        return;
+      }
+      const data = await api(`/api/digests/${encodeURIComponent(curDate)}/json`).catch(() => ({ papers: [] }));
+      const arr = data.papers || [];
+      box.innerHTML = arr.length
+        ? arr.map((p, idx) => {
+            rememberPaper(p);
+            const sc = p.relevancy_score ?? p.score ?? '-';
+            return `<article class="card">
+              <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                <span class="tag ok">#${idx + 1} · ⭐ ${esc(sc)} 分</span>
+                ${p.solid_score ? `<span class="tag">Solid ${esc(p.solid_score)}</span>` : ''}
+              </div>
+              <h3>${renderLatex(p.title || '')}</h3>
+              ${p.innovation_point ? `<div class="banner info" style="margin:6px 0"><strong>核心创新：</strong>${renderLatex(p.innovation_point)}</div>` : ''}
+              <div class="muted" style="margin-bottom:8px">${renderLatex(p.summary_zh || p.tldr || safeTruncateRaw(p.abstract || '', 260))}</div>
+              <div class="row">
+                ${paperLinksHtml(p, curDate)}
+                <button class="btn sm ok" data-paper-like="${esc(p.id)}">❤️</button>
+                <button class="btn sm" data-paper-note="${esc(p.id)}">📝</button>
+                <button class="btn sm" data-paper-comments="${esc(p.id)}">💬</button>
+              </div>
+            </article>`;
+          }).join('')
+        : '<div class="card"><p class="muted">该日期暂无精选论文。</p></div>';
+    };
+
+    $$('[data-dtab]').forEach(btn => btn.addEventListener('click', () => {
+      $$('[data-dtab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      curTab = btn.dataset.dtab;
+      loadTab();
+    }));
+    $('#dgDateSel').addEventListener('change', (e) => { curDate = e.target.value; loadTab(); });
+    $('#dgRunNow').addEventListener('click', async () => {
+      try {
+        await api('/api/run', { method: 'POST', body: { dry_run: false } });
+        toast('🚀 已遥控电脑端启动后台抓取');
+      } catch (e) { toast('触发失败：' + e.message); }
+    });
+    $('#dgSendLocal').addEventListener('click', async () => {
+      if (!curDate) return toast('请先选择有日报数据的日期');
+      try {
+        await api('/api/email/digest-local', { method: 'POST', body: { date: curDate, attach_pdfs: true } });
+        toast('📥 已写入本机收件箱');
+        if (curTab === 'outbox') loadTab();
+      } catch (e) { toast('写入失败：' + e.message); }
+    });
+    $('#dgToggleSched')?.addEventListener('click', async () => {
+      try {
+        const r = await api('/api/scheduler/toggle', { method: 'POST' });
+        toast(r.scheduler_paused ? '定时任务已暂停' : '定时任务已开启');
+        renderDigest();
+      } catch (e) { toast('切换失败：' + e.message); }
+    });
+    await loadTab();
+  }
+
+  /* === 7. Academic Poster Studio === */
+  async function renderPoster() {
+    const body = $('#sheetBody');
+    body.innerHTML = `
+      <div class="card">
+        <h3>一键生成三栏学术海报 PDF</h3>
+        <p class="muted">输入 arXiv ID（如 2401.00001）；未配置大模型 API Key 时会自动降级为基础排版版并在界面提示。</p>
+        <input id="posterPaperId" class="input" placeholder="输入 arXiv ID..." style="margin-bottom:8px" />
+        <button id="posterGenBtn" class="btn primary" style="width:100%">🖼️ 生成学术海报 PDF</button>
+      </div>
+      <div id="posterResult"></div>`;
+
+    $('#posterGenBtn').addEventListener('click', async () => {
+      const pid = ($('#posterPaperId').value || '').trim();
+      if (!pid) return toast('请先输入论文 ID');
+      const btn = $('#posterGenBtn');
+      btn.disabled = true; btn.textContent = '⏳ 正在提取原图与排版 PDF...';
+      try {
+        const res = await api('/api/media/poster', { method: 'POST', body: { paper_id: pid } });
+        const degBanner = res.degraded
+          ? `<div class="banner">⚠️ 基础降级提示：${esc(res.degraded_reason || '未配置大模型 API Key，已使用规则提取摘要生成海报')}</div>`
+          : '';
+        const viewUrl = res.view_url || res.url || '';
+        const dlUrl = res.download_url || viewUrl;
+        $('#posterResult').innerHTML = `${degBanner}<div class="card">
+          <h4>✅ 学术海报已生成</h4>
+          <p class="muted">${esc(res.title || pid)}</p>
+          <div class="row">
+            ${viewUrl ? `<a class="btn primary" href="${esc(viewUrl)}" target="_blank">👁️ 预览 PDF</a>` : ''}
+            ${dlUrl ? `<a class="btn ok" href="${esc(dlUrl)}" download>⬇️ 下载 PDF</a>` : ''}
+          </div>
+        </div>`;
+      } catch (e) {
+        $('#posterResult').innerHTML = `<div class="banner err">生成失败：${esc(e.message)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = '🖼️ 生成学术海报 PDF';
+      }
+    });
+  }
+
+  /* === 8. Video Explainer Studio === */
+  async function renderVideo() {
+    const body = $('#sheetBody');
+    body.innerHTML = `
+      <div class="card">
+        <h3>论文解说视频工坊</h3>
+        <p class="muted">自动提取论文原图 + 生成分镜脚本文案 + 本机 ffmpeg 合成 MP4。无 API Key 时自动降级为基础脚本版。</p>
+        <input id="vidPaperId" class="input" placeholder="输入 arXiv ID（如 2401.00001）" style="margin-bottom:8px" />
+        <div class="row" style="margin-bottom:10px">
+          <select id="vidRatio" class="select" style="flex:1">
+            <option value="9:16">📱 竖屏 9:16（推荐手机观看）</option>
+            <option value="16:9">🖥️ 横屏 16:9</option>
+          </select>
+          <label class="row" style="font-size:13px"><input type="checkbox" id="vidVoice" /> AI 配音</label>
+        </div>
+        <button id="vidGenBtn" class="btn primary" style="width:100%">🎬 生成解说视频</button>
+      </div>
+      <div id="vidResult"></div>`;
+
+    $('#vidGenBtn').addEventListener('click', async () => {
+      const pid = ($('#vidPaperId').value || '').trim();
+      if (!pid) return toast('请先输入论文 ID');
+      const btn = $('#vidGenBtn');
+      btn.disabled = true; btn.textContent = '⏳ 正在合成视频（可能需要数十秒）...';
+      try {
+        const res = await api('/api/media/video', {
+          method: 'POST',
+          body: { paper_id: pid, aspect_ratio: $('#vidRatio').value, voice_over: $('#vidVoice').checked },
+        });
+        const degBanner = res.degraded
+          ? `<div class="banner">⚠️ 基础降级提示：${esc(res.degraded_reason || '未配置大模型 API Key 或 TTS，已生成基础分镜视频')}</div>`
+          : '';
+        const viewUrl = res.view_url || res.url || '';
+        const dlUrl = res.download_url || viewUrl;
+        $('#vidResult').innerHTML = `${degBanner}<div class="card">
+          <h4>✅ 解说视频已生成</h4>
+          ${viewUrl ? `<video controls playsinline style="width:100%;border-radius:14px;background:#000;margin:8px 0" src="${esc(viewUrl)}"></video>` : ''}
+          <div class="row">
+            ${dlUrl ? `<a class="btn ok" href="${esc(dlUrl)}" download>⬇️ 下载视频 MP4</a>` : ''}
+          </div>
+        </div>`;
+      } catch (e) {
+        $('#vidResult').innerHTML = `<div class="banner err">视频生成失败：${esc(e.message)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = '🎬 生成解说视频';
+      }
+    });
+  }
+
+  /* === 9. Idea Novelty Checker === */
+  async function renderIdea() {
+    const body = $('#sheetBody');
+    body.innerHTML = `
+      <div class="card">
+        <h3>新点子语义查重</h3>
+        <p class="muted">支持中英文输入，同时检索 arXiv 与 Semantic Scholar 并给出重叠度分析；无 API Key 自动降级为基础检索版。</p>
+        <textarea id="ideaText" class="textarea" placeholder="描述你的研究想法、方法假设或创新点..."></textarea>
+        <button id="ideaCheckBtn" class="btn primary" style="width:100%;margin-top:8px">🔍 开始查重</button>
+      </div>
+      <div id="ideaResult"></div>`;
+
+    $('#ideaCheckBtn').addEventListener('click', async () => {
+      const idea = ($('#ideaText').value || '').trim();
+      if (!idea) return toast('请先输入你的研究点子');
+      const btn = $('#ideaCheckBtn');
+      btn.disabled = true; btn.textContent = '⏳ 正在检索 arXiv 与 Semantic Scholar...';
+      try {
+        const res = await api('/api/idea-check', { method: 'POST', body: { idea } });
+        const box = $('#ideaResult');
+        if (res.upstream_unavailable) {
+          box.innerHTML = `<div class="banner err">⚠️ 上游学术检索源（arXiv & Semantic Scholar）当前均不可达，无法给出可靠查重结论，请检查电脑网络或代理后重试。</div>`;
+          return;
+        }
+        const risk = res.overlap_risk_score == null ? '未知' : `${res.overlap_risk_score} / 100`;
+        const matches = res.similar_papers || res.matches || [];
+        box.innerHTML = `
+          ${res.degraded ? `<div class="banner">⚠️ 当前为基础检索降级版：${esc(res.degraded_reason || '未配置大模型 API Key')}</div>` : ''}
+          <div class="card">
+            <div class="row" style="justify-content:space-between">
+              <strong>撞车风险评估</strong>
+              <span class="tag warn">${esc(risk)}</span>
+            </div>
+            <p class="muted" style="margin-top:8px">${renderLatex(res.analysis || res.summary || res.verdict || '')}</p>
+          </div>
+          ${matches.map(m => `<div class="card">
+            <h4>${renderLatex(m.title || '')}</h4>
+            <div class="muted">${esc(m.source || '')} · ${esc(m.year || m.published || '')}</div>
+            ${m.url ? `<div style="margin-top:6px"><a class="btn sm" href="${esc(m.url)}" target="_blank">📄 查看文献</a></div>` : ''}
+          </div>`).join('')}`;
+      } catch (e) {
+        $('#ideaResult').innerHTML = `<div class="banner err">查重失败：${esc(e.message)}</div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = '🔍 开始查重';
+      }
+    });
+  }
+
+  /* === 10. Notes, 24h Reading List & Permanent Favorites === */
+  async function renderNotes() {
+    const body = $('#sheetBody');
+    body.innerHTML = `
+      <div class="tabs">
+        <button class="tab-btn active" data-ntab="reading">⏳ 24h 待精读</button>
+        <button class="tab-btn" data-ntab="favorites">❤️ 永久收藏夹</button>
+        <button class="tab-btn" data-ntab="notes">📝 我的笔记</button>
+      </div>
+      <div id="notesBox"><p class="muted">正在加载...</p></div>`;
+
+    let cur = 'reading';
+    const draw = async () => {
+      const box = $('#notesBox');
+      if (cur === 'reading') {
+        const res = await api('/api/reading-list').catch(() => ({ items: [] }));
+        const items = res.items || [];
+        box.innerHTML = items.length
+          ? items.map(p => {
+              rememberPaper(p);
+              const pid = p.paper_id || p.id;
+              return `<div class="card">
+                <h4>${renderLatex(p.title || pid)}</h4>
+                <div class="row" style="margin-top:8px">
+                  ${paperLinksHtml(p)}
+                  <button class="btn sm" data-paper-note="${esc(pid)}">📝 写笔记</button>
+                  <button class="btn sm danger" data-rm-read="${esc(pid)}">移除</button>
+                </div>
+              </div>`;
+            }).join('')
+          : '<div class="card"><p class="muted">24 小时待精读清单为空，去「探探模式」右滑添加吧。</p></div>';
+        $$('[data-rm-read]', box).forEach(b => b.addEventListener('click', async () => {
+          await api(`/api/reading-list/${encodeURIComponent(b.dataset.rmRead)}`, { method: 'DELETE' });
+          toast('已移出待精读清单');
+          draw();
+        }));
+      } else if (cur === 'favorites') {
+        const res = await api('/api/favorites').catch(() => ({ items: [] }));
+        const items = res.items || [];
+        box.innerHTML = items.length
+          ? items.map(p => {
+              rememberPaper(p);
+              const pid = p.paper_id || p.id;
+              return `<div class="card">
+                <h4>${renderLatex(p.title || pid)}</h4>
+                <div class="row" style="margin-top:8px">
+                  ${paperLinksHtml(p)}
+                  <button class="btn sm" data-paper-note="${esc(pid)}">📝 笔记</button>
+                  <button class="btn sm danger" data-rm-fav="${esc(pid)}">取消收藏</button>
+                </div>
+              </div>`;
+            }).join('')
+          : '<div class="card"><p class="muted">永久收藏夹为空，在「抖音模式」双击点赞即可自动收录。</p></div>';
+        $$('[data-rm-fav]', box).forEach(b => b.addEventListener('click', async () => {
+          await api(`/api/favorites/${encodeURIComponent(b.dataset.rmFav)}`, { method: 'DELETE' });
+          toast('已取消收藏');
+          draw();
+        }));
+      } else {
+        const res = await api('/api/notes-index').catch(() => ({ records: {} }));
+        const records = Object.entries(res.records || {}).filter(([, v]) => v && (v.note || (v.comments && v.comments.length)));
+        box.innerHTML = records.length
+          ? records.map(([pid, rec]) => {
+              rememberPaper({ id: pid, title: rec.title || pid });
+              return `<div class="card">
+                <h4>${renderLatex(rec.title || pid)}</h4>
+                <div class="muted" style="margin-bottom:8px">${esc(safeTruncateRaw(rec.note || `共 ${(rec.comments || []).length} 条评论`, 180))}</div>
+                <div class="row">
+                  <button class="btn sm primary" data-paper-note="${esc(pid)}">✏️ 编辑笔记</button>
+                  <button class="btn sm" data-paper-comments="${esc(pid)}">💬 论文评论</button>
+                </div>
+              </div>`;
+            }).join('')
+          : '<div class="card"><p class="muted">还没有保存过论文笔记。</p></div>';
+      }
+    };
+
+    $$('[data-ntab]').forEach(btn => btn.addEventListener('click', () => {
+      $$('[data-ntab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cur = btn.dataset.ntab;
+      draw();
+    }));
+    await draw();
+  }
+
+  /* === 11. Shared Cloud Community Comments === */
+  async function renderCommunity() {
+    const body = $('#sheetBody');
+    body.innerHTML = '<p class="muted">正在连接云端共享评论广场...</p>';
+    const cfg = await api('/api/comment-config').catch(() => ({}));
+    const base = (cfg.base || cfg.api_base || '').replace(/\/+$/, '');
+    if (!base) {
+      body.innerHTML = '<div class="banner">未配置云端评论服务地址（COMMENT_API_BASE）。你仍可在每篇论文卡片上使用「💬 评论」打开本机专属评论区。</div>';
+      return;
+    }
+    const edition = state.mode === 'math' ? 'math' : 'ai';
+    const sel = state.cmTopic || '';
+
+    let stats = [], health = {};
+    try {
+      const [rs, rh] = await Promise.all([
+        fetch(`${base}/api/v1/topics/stats?edition=${encodeURIComponent(edition)}`).then(r => r.json()),
+        fetch(`${base}/api/v1/health`).then(r => r.json())
+      ]);
+      stats = rs.topics || []; health = rh || {};
+    } catch (e) {}
+
+    let papers = [], total = 0;
+    try {
+      const q = new URLSearchParams({ edition, page: '1', page_size: '30' });
+      if (sel) q.set('topic', sel);
+      const r = await fetch(`${base}/api/v1/papers?${q.toString()}`);
+      const data = await r.json();
+      papers = data.items || data.papers || [];
+      total = data.total || papers.length;
+    } catch (e) {
+      body.innerHTML = `<div class="banner err">无法连接云端评论服务（${esc(base)}）：${esc(e.message)}</div>`;
+      return;
+    }
+
+    const updAt = (health.last_ingest && health.last_ingest.at) || '尚未抓取';
+    const chips = ['<button class="chip sm' + (sel ? '' : ' active') + '" data-mt="">全部</button>']
+      .concat(stats.map(s => `<button class="chip sm${sel === s.slug ? ' active' : ''}" data-mt="${esc(s.slug)}">${esc(s.name)}${s.papers ? ' · ' + s.papers : ''}</button>`))
+      .join('');
+
+    body.innerHTML = `
+      <div class="banner info">云端共享评论广场（${esc(edition === 'math' ? '数学区' : 'AI 区')}）· 共 ${total} 篇</div>
+      <div class="row wrap" style="gap:6px;margin:8px 0;">${chips}</div>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="muted">论文库更新：${esc(updAt)}</span>
+        <button class="btn sm" id="mtRefresh">🔄 刷新论文库</button>
+      </div>
+      ${papers.length ? papers.map(p => {
+        const pid = p.id || p.paper_id || '';
+        return `<div class="card">
+          <h4>${renderLatex(p.title || pid)}</h4>
+          <div class="muted" style="margin-bottom:8px">💬 ${esc(p.comment_count || 0)} 条讨论 · ${esc((p.published || '').slice(0, 10))}</div>
+          <button class="btn sm primary" data-cloud-pid="${esc(pid)}" data-cloud-title="${esc(p.title || pid)}">查看与回复</button>
+        </div>`;
+      }).join('') : '<div class="card"><p class="muted">当前方向暂无云端讨论主题。服务器每 6 小时自动抓取，也可点上面「刷新论文库」。</p></div>'}`;
+
+    $$('[data-mt]', body).forEach(el => el.addEventListener('click', () => {
+      state.cmTopic = el.dataset.mt; renderCommunity();
+    }));
+    $$('[data-cloud-pid]', body).forEach(btn => btn.addEventListener('click', () => {
+      openCloudComments(base, edition, btn.dataset.cloudPid, btn.dataset.cloudTitle);
+    }));
+    const rf = $('#mtRefresh', body);
+    if (rf) rf.addEventListener('click', async () => {
+      rf.textContent = '刷新中…';
+      try {
+        const r = await fetch(`${base}/api/v1/papers/refresh?edition=${encodeURIComponent(edition)}`, { method: 'POST' }).then(x => x.json());
+        toast(r.skipped ? `刚更新过，${r.next_allowed_in} 秒后可再试` : `已刷新：抓取 ${(r.result && r.result.fetched) || 0} 篇`);
+        renderCommunity();
+      } catch (e) { toast('刷新失败'); rf.textContent = '🔄 刷新论文库'; }
+    });
+  }
+
+
+  async function openCloudComments(base, edition, paperId, title) {
+    let replyToId = null;
+    openSubModal(`💬 ${safeTruncateRaw(title, 26)}`, '<p class="muted">加载云端评论中...</p>');
+    const load = async () => {
+      try {
+        const r = await fetch(`${base}/api/v1/comments?paper_id=${encodeURIComponent(paperId)}&edition=${encodeURIComponent(edition)}`);
+        const data = await r.json();
+        const list = data.items || data.comments || [];
+        const listHtml = list.length ? list.map(c => `<div class="card" style="padding:10px;margin-bottom:8px;${c.parent_id ? 'margin-left:18px;border-left:2px solid var(--accent)' : ''}">
+          <div class="row" style="justify-content:space-between;font-size:11.5px;color:var(--muted)">
+            <strong>${esc(c.nickname || c.author || '匿名')}</strong>
+            <span>👍 ${esc(c.likes || 0)}</span>
+          </div>
+          <div style="margin:6px 0;font-size:13.5px">${renderLatex(c.content || '')}</div>
+          <button class="btn sm" data-reply-id="${esc(c.id)}" data-reply-nick="${esc(c.nickname || '匿名')}">回复</button>
+        </div>`).join('') : '<p class="muted">暂无评论，来抢沙发吧！</p>';
+
+        $('#subModalBody').innerHTML = `
+          <div>${listHtml}</div>
+          <div id="cloudReplyHint" class="muted" style="margin:6px 0"></div>
+          <input id="cloudNick" class="input" placeholder="你的昵称" value="${esc(localStorage.getItem('adp_cloud_nick') || '')}" style="margin-bottom:8px" />
+          <textarea id="cloudText" class="textarea" placeholder="写下评论..."></textarea>
+          <div class="row" style="margin-top:8px;justify-content:flex-end">
+            <button id="cloudSend" class="btn primary">发送</button>
+          </div>`;
+
+        $$('[data-reply-id]', $('#subModalBody')).forEach(rb => rb.addEventListener('click', () => {
+          replyToId = Number(rb.dataset.replyId);
+          $('#cloudReplyHint').innerHTML = `正在回复 @${esc(rb.dataset.replyNick)} <button class="btn sm" id="cancelReplyBtn">取消</button>`;
+          $('#cancelReplyBtn').addEventListener('click', () => { replyToId = null; $('#cloudReplyHint').innerHTML = ''; });
+        }));
+
+        $('#cloudSend').addEventListener('click', async () => {
+          const content = ($('#cloudText').value || '').trim();
+          const nickname = ($('#cloudNick').value || '').trim() || '手机端读者';
+          if (!content) return toast('请输入评论内容');
+          localStorage.setItem('adp_cloud_nick', nickname);
+          const resp = await fetch(`${base}/api/v1/comments`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paper_id: paperId, edition, nickname, content, parent_id: replyToId }),
+          });
+          if (!resp.ok) return toast('发送失败');
+          replyToId = null;
+          toast('评论已发布');
+          load();
+        });
+      } catch (e) {
+        $('#subModalBody').innerHTML = `<div class="banner err">加载失败：${esc(e.message)}</div>`;
+      }
+    };
+    load();
+  }
+
+  /* === 12. arXiv vs snarXiv Game === */
+  async function renderGame() {
+    const body = $('#sheetBody');
+    body.innerHTML = `<div class="card">
+      <div class="row" style="justify-content:space-between">
+        <strong>哪一篇是真的 arXiv 论文？</strong>
+        <span class="tag ok" id="gameScore">得分 ${state.gameScore} / ${state.gameTotal}</span>
+      </div>
+    </div><div id="gameArea"><p class="muted">正在出题...</p></div>`;
+
+    const nextRound = async () => {
+      state.gameBusy = false;
+      const area = $('#gameArea');
+      area.innerHTML = '<p class="muted">加载题目中...</p>';
+      try {
+        const res = await api('/api/game/snarxiv');
+        if (res.empty || !Array.isArray(res.options) || res.options.length < 2) {
+          area.innerHTML = `<div class="banner">${esc(res.note || '当前真实论文池为空，请先联网刷新论文流后再玩。')}</div>
+            <button class="btn primary" id="gameRetry">重试</button>`;
+          $('#gameRetry').addEventListener('click', nextRound);
+          return;
+        }
+        area.innerHTML = res.options.map((opt, idx) => `
+          <div class="card" data-gopt="${idx}" style="cursor:pointer">
+            <span class="tag">选项 ${idx === 0 ? 'A' : 'B'}</span>
+            <h3 style="margin-top:8px">${renderLatex(opt.title || '')}</h3>
+            <p class="muted">${renderLatex(safeTruncateRaw(opt.abstract || '', 260))}</p>
+          </div>`).join('') + '<div id="gameFeedback"></div>';
+
+        $$('[data-gopt]', area).forEach(card => card.addEventListener('click', () => {
+          if (state.gameBusy) return;
+          state.gameBusy = true;
+          const pick = Number(card.dataset.gopt);
+          const ok = pick === Number(res.real_index);
+          state.gameTotal += 1;
+          if (ok) state.gameScore += 1;
+          $('#gameScore').textContent = `得分 ${state.gameScore} / ${state.gameTotal}`;
+          $('#gameFeedback').innerHTML = `
+            <div class="banner ${ok ? 'info' : 'err'}">
+              ${ok ? '🎉 猜对了！火眼金睛！' : '😅 翻车了，你选的是 snarXiv 伪论文！'}
+              真论文是选项 ${res.real_index === 0 ? 'A' : 'B'}。
+            </div>
+            <button class="btn primary" id="gameNext" style="width:100%">下一题 →</button>`;
+          $('#gameNext').addEventListener('click', nextRound);
+        }));
+      } catch (e) {
+        area.innerHTML = `<div class="banner err">加载题目失败：${esc(e.message)}</div>`;
+      }
+    };
+    await nextRound();
+  }
+
+  /* === 13. Connect & PC Remote Control === */
+  async function renderConnect() {
+    const body = $('#sheetBody');
+    body.innerHTML = '<p class="muted">正在读取连接状态...</p>';
+    const info = await api('/api/connect-info').catch(() => ({}));
+    const tInfo = info.tunnel || {};
+    const mobileUrl = info.preferred_mobile_url || window.location.href;
+
+    body.innerHTML = `
+      <div class="card">
+        <h3>📡 遥控电脑端</h3>
+        <p class="muted">一键让电脑端立即抓取今日日报，或同步当前手机浏览进度到电脑屏幕。</p>
+        <div class="row">
+          <button class="btn primary" id="rcRunDigest">🚀 遥控电脑抓论文</button>
+          <button class="btn" id="rcSyncView">🔄 同步视图到电脑</button>
+        </div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h3 style="text-align:left">📱 手机扫码 / PWA 安装</h3>
+        <div class="qr-box"><img src="/api/qrcode.svg?t=${Date.now()}" alt="手机版访问二维码" /></div>
+        <p class="muted" style="word-break:break-all;margin-top:8px">${esc(mobileUrl)}</p>
+        <p class="muted" style="text-align:left">
+          • <strong>iOS Safari</strong>：点击底部分享图标 →「添加到主屏幕」即可原生全屏沉浸运行。<br>
+          • <strong>Android Chrome</strong>：点击右上角菜单 →「安装应用 / 添加到主屏幕」。
+        </p>
+      </div>
+      <div class="card">
+        <h3>🔒 当前会话与隧道状态</h3>
+        <p class="muted">
+          隧道状态：<strong>${esc(tInfo.status || (tInfo.public_url ? 'running' : 'stopped'))}</strong><br>
+          访问身份：<strong>${state.isLocalAdmin ? '本机管理员' : '远程访客会话（受口令保护）'}</strong><br>
+          当前模式：<strong>${esc(state.modeLabel)}</strong>
+        </p>
+        ${!state.isLocalAdmin ? '<div class="banner">出于安全限制，开启/关闭公网隧道与修改访问口令仅支持在电脑本机操作。</div>' : `
+          <div class="row">
+            <button class="btn ok sm" id="rcStartTunnel">开启 Cloudflare 隧道</button>
+            <button class="btn danger sm" id="rcStopTunnel">关闭隧道</button>
+          </div>`}
+      </div>`;
+
+    $('#rcRunDigest').addEventListener('click', async () => {
+      try {
+        await api('/api/run', { method: 'POST', body: { dry_run: false } });
+        toast('🚀 已发送抓取指令到电脑');
+      } catch (e) { toast('操作失败：' + e.message); }
+    });
+    $('#rcSyncView').addEventListener('click', async () => {
+      try {
+        await api('/api/pc/sync-view', { method: 'POST', body: { tab: 'digest', date: '', source: 'mobile' } });
+        toast('🔄 已同步当前状态到电脑端');
+      } catch (e) { toast('同步失败：' + e.message); }
+    });
+    if (state.isLocalAdmin) {
+      $('#rcStartTunnel')?.addEventListener('click', async () => {
+        try {
+          await api('/api/tunnel/start', { method: 'POST', body: { provider: 'cloudflared' } });
+          toast('正在启动 Cloudflare 公网隧道...');
+          setTimeout(renderConnect, 2200);
+        } catch (e) { toast('启动失败：' + e.message); }
+      });
+      $('#rcStopTunnel')?.addEventListener('click', async () => {
+        try {
+          await api('/api/tunnel/stop', { method: 'POST' });
+          toast('隧道已关闭');
+          renderConnect();
+        } catch (e) { toast('关闭失败：' + e.message); }
+      });
+    }
+  }
+
+  /* === 14. Mobile Settings + Natural Language Preferences + Custom Wallpaper === */
+  async function renderSettings() {
+    const body = $('#sheetBody');
+    const curDim = Number(localStorage.getItem(CUSTOM_DIM_KEY) || 48);
+    const hasCustom = !!localStorage.getItem(CUSTOM_WP_KEY);
+
+    body.innerHTML = `
+      <div class="card">
+        <h3>🎛️ 模式切换（AI / 数学）</h3>
+        <div class="row">
+          <button class="btn ${state.mode === 'standard' ? 'primary' : ''}" id="setModeStd">🤖 AI 通用标准版</button>
+          <button class="btn ${state.mode === 'math' ? 'primary' : ''}" id="setModeMath">📐 数学特化版</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🗣️ 大白话改筛选偏好</h3>
+        <p class="muted">直接用中文说出你想多看或屏蔽什么方向，系统会自动更新筛选规则并备份原配置。</p>
+        <textarea id="nlPrompt" class="textarea" placeholder="例如：最近想多看多模态推理和世界模型，少看纯医疗影像和纯工程调参文章"></textarea>
+        <button id="nlSubmit" class="btn primary" style="width:100%;margin-top:8px">✨ 应用自然语言偏好</button>
+      </div>
+      <div class="card">
+        <h3>🖼️ 手机自定义壁纸（仅存本机）</h3>
+        <p class="muted">选择自定义照片时会自动隐藏并暂停动态视频背景；可随时一键恢复 visionOS 动态视频或 4 套静态壁纸。</p>
+        <input type="file" id="wpFileInput" accept="image/*" style="margin-bottom:10px;width:100%" />
+        <label class="muted">压暗遮罩强度：<strong id="wpDimVal">${curDim}%</strong></label>
+        <input type="range" id="wpDimRange" min="20" max="92" value="${curDim}" style="width:100%;margin:6px 0 10px" />
+        <div class="row">
+          <button class="btn ok sm" id="wpUseCustom" ${hasCustom ? '' : 'disabled'}>应用自定义壁纸</button>
+          <button class="btn danger sm" id="wpClearCustom">恢复系统视频壁纸</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🔐 敏感配置与跨端入口</h3>
+        ${state.isLocalAdmin
+          ? '<p class="muted">你正在本机访问，建议点击下方进入独立电脑版完整管理 API Key、SMTP 邮箱、Gmail OAuth 与口令。</p>'
+          : '<div class="banner">出于安全防护，API Key、邮箱凭据、公网隧道与口令修改仅允许在电脑本机（127.0.0.1）修改，手机远程端默认只读保护。</div>'}
+        <div class="row">
+          <a class="btn" href="/desktop">💻 切换到独立电脑版</a>
+          ${state.authRequired ? '<button class="btn danger" id="setLogoutBtn">🚪 退出当前登录</button>' : ''}
+        </div>
+      </div>`;
+
+    const switchMode = async (m) => {
+      try {
+        await api(`/api/mode?mode=${encodeURIComponent(m)}`, { method: 'POST' });
+        toast(`已切换到 ${m === 'math' ? '数学特化版' : 'AI 通用标准版'}`);
+        await refreshBootstrap();
+        renderSettings();
+      } catch (e) { toast('切换模式失败：' + e.message); }
+    };
+    $('#setModeStd').addEventListener('click', () => switchMode('standard'));
+    $('#setModeMath').addEventListener('click', () => switchMode('math'));
+
+    $('#nlSubmit').addEventListener('click', async () => {
+      const prompt = ($('#nlPrompt').value || '').trim();
+      if (!prompt) return toast('请输入你想调整的偏好描述');
+      try {
+        const res = await api('/api/config/prompt', { method: 'POST', body: { prompt, apply: true } });
+        toast(res.summary || res.message || '筛选偏好已更新');
+      } catch (e) { toast('更新失败：' + e.message); }
+    });
+
+    $('#wpFileInput').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          localStorage.setItem(CUSTOM_WP_KEY, String(reader.result || ''));
+          $('#wpUseCustom').disabled = false;
+          applyMobileWallpaper('custom');
+          toast('自定义手机壁纸已生效');
+        } catch {
+          toast('图片过大无法写入本地缓存，请换一张小一点的照片');
+        }
+      };
+      reader.readAsDataURL(f);
+    });
+
+    $('#wpDimRange').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      $('#wpDimVal').textContent = `${v}%`;
+      localStorage.setItem(CUSTOM_DIM_KEY, String(v));
+      if (state.activeWp === 'custom') applyMobileWallpaper('custom');
+    });
+
+    $('#wpUseCustom').addEventListener('click', () => applyMobileWallpaper('custom'));
+    $('#wpClearCustom').addEventListener('click', () => {
+      localStorage.removeItem(CUSTOM_WP_KEY);
+      applyMobileWallpaper('video');
+      toast('已恢复系统动态视频壁纸');
+      renderSettings();
+    });
+
+    $('#setLogoutBtn')?.addEventListener('click', doLogout);
+  }
+
+  async function doLogout() {
+    try { await api('/api/logout', { method: 'POST' }); } catch {}
+    toast('已退出登录');
+    showAuthOverlay(true);
+  }
+
+  $('#authSubmit').addEventListener('click', async () => {
+    const password = ($('#authPass').value || '').trim();
+    const email = ($('#authEmail').value || '').trim();
+    if (!password) { $('#authErr').textContent = '请输入访问口令'; return; }
+    $('#authErr').textContent = '';
+    try {
+      await api('/api/login', { method: 'POST', body: { password, email } });
+      showAuthOverlay(false);
+      $('#authPass').value = '';
+      toast('🔓 口令验证通过');
+      await refreshBootstrap();
+    } catch (e) {
+      $('#authErr').textContent = e.message || '口令错误';
+    }
+  });
+
+  /* === Bootstrap === */
+  async function refreshBootstrap() {
+    try {
+      const auth = await api('/api/auth-status');
+      state.authRequired = Boolean(auth.auth_required);
+      state.authenticated = Boolean(auth.authenticated);
+      state.isLocalAdmin = Boolean(auth.is_local_pc);
+      if (state.authRequired && !state.authenticated) {
+        showAuthOverlay(true);
+        $('#statusSummary').textContent = '等待口令验证...';
+        return;
+      }
+      showAuthOverlay(false);
+      const st = await api('/api/status');
+      state.mode = st.mode || 'standard';
+      state.modeLabel = state.mode === 'math' ? '数学特化版' : 'AI 通用标准版';
+      state.schedulerEnabled = st.scheduler_enabled !== false;
+      state.schedulerPaused = Boolean(st.scheduler_paused);
+
+      $('#modeSubtitle').textContent = `手机版 · ${state.modeLabel}`;
+      const mBtn = $('#btnModeToggle');
+      mBtn.textContent = state.mode === 'math' ? '📐 数学版' : '🤖 AI版';
+      mBtn.classList.toggle('mode-math', state.mode === 'math');
+      $('#btnLogout').style.display = (state.authRequired && !state.isLocalAdmin) ? 'inline-flex' : 'none';
+      $('#statusSummary').innerHTML = `<span class="status-dot"></span>已连接 · ${esc(state.modeLabel)}`;
+    } catch (e) {
+      $('#statusSummary').textContent = '连接异常：' + e.message;
+    }
+  }
+
+  $$('[data-open]').forEach(el => el.addEventListener('click', () => openSheet(el.dataset.open)));
+  document.addEventListener("adp:pet-open", event => openSheet(event.detail));
+  $('#btnSettings').addEventListener('click', () => openSheet('settings'));
+  $('#btnLogout').addEventListener('click', doLogout);
+  $('#btnModeToggle').addEventListener('click', async () => {
+    const next = state.mode === 'math' ? 'standard' : 'math';
+    try {
+      await api(`/api/mode?mode=${encodeURIComponent(next)}`, { method: 'POST' });
+      toast(`已切换到 ${next === 'math' ? '数学特化版' : 'AI 通用标准版'}`);
+      await refreshBootstrap();
+    } catch (e) { toast('切换失败：' + e.message); }
+  });
+  $$('.wp-chip').forEach(ch => ch.addEventListener('click', () => applyMobileWallpaper(ch.dataset.wp)));
+
+  const tickClock = () => {
+    const d = new Date();
+    $('#clockText').textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  tickClock();
+  setInterval(tickClock, 15000);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+
+  applyMobileWallpaper(state.activeWp);
+  refreshBootstrap().then(() => {
+    const openParam = new URLSearchParams(window.location.search).get('open');
+    if (openParam === 'btnSettings' || openParam === 'settings') openSheet('settings');
+    else if (openParam && ['tok','swipe','cards','galaxy','buzz','digest','poster','video','idea','notes','community','game','connect'].includes(openParam)) {
+      openSheet(openParam);
+    }
+  });
+})();
+</script>
+      <div class="splash-overlay gone" id="splashOverlay" title="点击跳过动画">
+        <div class="splash-stage">
+          <div class="splash-aura"></div>
+          <svg class="splash-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="ArxivDigest-Pro 吉祥物开机动画">
+            <defs>
+              <linearGradient id="spBodyG" x1="15%" y1="10%" x2="85%" y2="95%">
+                <stop offset="0%" stop-color="#3b1154"/>
+                <stop offset="55%" stop-color="#280736"/>
+                <stop offset="100%" stop-color="#190424"/>
+              </linearGradient>
+              <linearGradient id="spRimG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f0f9ff"/>
+                <stop offset="32%" stop-color="#38bdf8"/>
+                <stop offset="68%" stop-color="#a78bfa"/>
+                <stop offset="100%" stop-color="#67e8f9"/>
+              </linearGradient>
+              <radialGradient id="spGlassG" cx="35%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+                <stop offset="52%" stop-color="#38bdf8" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="#a855f7" stop-opacity="0.38"/>
+              </radialGradient>
+              <linearGradient id="spHandleG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c4b5fd"/>
+                <stop offset="52%" stop-color="#7dd3fc"/>
+                <stop offset="100%" stop-color="#e0f2fe"/>
+              </linearGradient>
+              <clipPath id="spLensClip">
+                <circle cx="113" cy="95" r="30"/>
+              </clipPath>
+            </defs>
+            <g class="splash-mascot-g">
+              <path d="M 41.2,32.9 C 45.8,32.2 51.0,33.1 55.5,35.9 C 60.0,38.7 62.4,49.2 67.9,49.5 C 73.4,49.8 82.9,39.0 88.7,37.6 C 94.5,36.2 98.9,39.1 103.0,41.2 C 107.1,43.3 107.6,51.4 113.1,50.1 C 118.5,48.8 130.2,36.2 135.7,33.5 C 141.2,30.8 142.9,32.8 146.3,34.1 C 149.8,35.4 154.1,37.6 156.4,41.2 C 158.7,44.8 161.5,45.4 160.0,55.5 C 158.5,65.6 148.7,87.5 147.5,101.8 C 146.3,116.0 152.9,132.1 152.9,141.0 C 152.9,149.9 149.5,151.7 147.5,155.2 C 145.5,158.7 144.5,159.8 141.0,161.8 C 137.5,163.8 135.0,168.3 126.7,167.1 C 118.4,165.9 103.0,154.6 91.1,154.6 C 79.2,154.6 64.4,166.6 55.5,167.1 C 46.6,167.6 41.9,161.5 37.7,157.6 C 33.5,153.7 30.8,152.9 30.5,143.4 C 30.2,133.9 37.0,116.0 35.9,100.6 C 34.8,85.1 25.3,60.8 24.0,50.7 C 22.7,40.6 25.3,43.0 28.2,40.0 C 31.1,37.0 36.7,33.6 41.2,32.9 Z" fill="url(#spBodyG)" stroke="rgba(196,181,253,0.34)" stroke-width="1.6"/>
+              <ellipse class="splash-eye-l" cx="73.0" cy="95.0" rx="9.0" ry="17.2" fill="#ffffff"/>
+              <ellipse class="splash-eye-r" cx="110.8" cy="95.0" rx="9.2" ry="17.4" fill="#ffffff"/>
+              <circle class="splash-eye-twinkle" cx="115" cy="86" r="3.4" fill="#7dd3fc"/>
+              <g class="splash-lens-g">
+                <line x1="136" y1="120" x2="156" y2="143" stroke="url(#spHandleG)" stroke-width="15" stroke-linecap="round"/>
+                <circle cx="113" cy="95" r="32" fill="url(#spGlassG)" stroke="url(#spRimG)" stroke-width="5.2"/>
+                <g clip-path="url(#spLensClip)">
+                  <rect class="splash-glint" x="85" y="55" width="14" height="90" rx="7" fill="#ffffff" fill-opacity="0.36" transform="rotate(32 113 95)"/>
+                </g>
+                <path d="M 91,76 A 27,27 0 0 1 115,67" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.86"/>
+                <path class="splash-spark" d="M 129,70 L 131.3,76.7 L 138,79 L 131.3,81.3 L 129,88 L 126.7,81.3 L 120,79 L 126.7,76.7 Z" fill="#ffffff"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="splash-brand">ArxivDigest-Pro</div>
+        <div class="splash-sub">正在举起放大镜检索前沿论文</div>
+        <button id="adpSplashSkip" class="splash-skip" type="button">跳过动画</button>
+      </div>
+  <div class="pet-dock" id="petDock">
+    <button type="button" class="pet-shell" id="petShell" aria-label="论文桌宠快捷菜单" aria-expanded="false" aria-controls="petMenu">
+      <span class="pet-badge" id="petBadge" aria-hidden="true"></span>
+      <svg aria-hidden="true" class="pet-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pBodyG" x1="15%" y1="10%" x2="85%" y2="95%">
+            <stop offset="0%" stop-color="#451566"/><stop offset="58%" stop-color="#280736"/><stop offset="100%" stop-color="#170422"/>
+          </linearGradient>
+          <linearGradient id="pRimG" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f0f9ff"/><stop offset="35%" stop-color="#38bdf8"/><stop offset="70%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#67e8f9"/>
+          </linearGradient>
+          <radialGradient id="pGlassG" cx="35%" cy="30%" r="72%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/><stop offset="52%" stop-color="#38bdf8" stop-opacity="0.16"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0.38"/>
+          </radialGradient>
+          <linearGradient id="pHandleG" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#c4b5fd"/><stop offset="55%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#e0f2fe"/>
+          </linearGradient>
+        </defs>
+        <g class="pet-body-g">
+          <path d="M 41.2,32.9 C 45.8,32.2 51.0,33.1 55.5,35.9 C 60.0,38.7 62.4,49.2 67.9,49.5 C 73.4,49.8 82.9,39.0 88.7,37.6 C 94.5,36.2 98.9,39.1 103.0,41.2 C 107.1,43.3 107.6,51.4 113.1,50.1 C 118.5,48.8 130.2,36.2 135.7,33.5 C 141.2,30.8 142.9,32.8 146.3,34.1 C 149.8,35.4 154.1,37.6 156.4,41.2 C 158.7,44.8 161.5,45.4 160.0,55.5 C 158.5,65.6 148.7,87.5 147.5,101.8 C 146.3,116.0 152.9,132.1 152.9,141.0 C 152.9,149.9 149.5,151.7 147.5,155.2 C 145.5,158.7 144.5,159.8 141.0,161.8 C 137.5,163.8 135.0,168.3 126.7,167.1 C 118.4,165.9 103.0,154.6 91.1,154.6 C 79.2,154.6 64.4,166.6 55.5,167.1 C 46.6,167.6 41.9,161.5 37.7,157.6 C 33.5,153.7 30.8,152.9 30.5,143.4 C 30.2,133.9 37.0,116.0 35.9,100.6 C 34.8,85.1 25.3,60.8 24.0,50.7 C 22.7,40.6 25.3,43.0 28.2,40.0 C 31.1,37.0 36.7,33.6 41.2,32.9 Z" fill="url(#pBodyG)" stroke="rgba(196,181,253,0.4)" stroke-width="2"/>
+          <g id="petEyesTrack">
+            <ellipse class="pet-eye-l" cx="73.0" cy="95.0" rx="9.0" ry="17.2" fill="#ffffff"/>
+            <ellipse class="pet-eye-r" cx="110.8" cy="95.0" rx="9.2" ry="17.4" fill="#ffffff"/>
+          </g>
+          <g class="pet-lens-g">
+            <line x1="136" y1="120" x2="156" y2="143" stroke="url(#pHandleG)" stroke-width="15" stroke-linecap="round"/>
+            <circle cx="113" cy="95" r="32" fill="url(#pGlassG)" stroke="url(#pRimG)" stroke-width="5.5"/>
+            <path d="M 91,76 A 27,27 0 0 1 115,67" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.86"/>
+            <path class="pet-spark" d="M 129,70 L 131.3,76.7 L 138,79 L 131.3,81.3 L 129,88 L 126.7,81.3 L 120,79 L 126.7,76.7 Z" fill="#ffffff"/>
+          </g>
+        </g>
+      </svg>
+    </button>
+    <div class="pet-menu" id="petMenu" hidden>
+      <button type="button" class="pm-btn primary" data-act="settings">⚙ 后台设置</button>
+      <button type="button" class="pm-btn" data-act="announcements"><span id="pmAnnLabel">更新公告</span></button>
+      <button type="button" class="pm-btn" data-act="digest">📰 精读日报</button>
+      <button type="button" class="pm-btn" data-act="idea">🔍 新点子查重</button>
+      <button type="button" class="pm-btn" data-act="connect">📱 跨网连手机</button>
+      <button type="button" class="pm-btn" id="adpReplaySplash" data-act="splash">▶ 重播开机动画</button>
+    </div>
+  </div>
+  <dialog class="ann-modal" id="adpAnnouncements" aria-labelledby="adpAnnHeading">
+    <div class="ann-head">
+      <h2 id="adpAnnHeading">更新公告</h2>
+      <form method="dialog"><button class="ann-btn">关闭</button></form>
+    </div>
+    <p class="ann-ver" id="adpAnnouncementStatus" role="status">正在加载公告…</p>
+    <div id="adpAnnouncementList"></div>
+    <div class="ann-actions">
+      <button type="button" class="ann-btn" id="adpRefreshAnnouncements">刷新</button>
+      <button type="button" class="ann-btn em" id="adpMarkAnnouncements" disabled>全部标为已读</button>
+    </div>
+  </dialog>
+  <script src="/assets/mascot.js"></script>
+</body>
+</html>

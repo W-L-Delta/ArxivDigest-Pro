@@ -1,0 +1,27 @@
+services:
+  comments:
+    build: .
+    container_name: arxiv-comments
+    restart: unless-stopped
+    environment:
+      COMMENT_DB: /data/comments.db
+      COMMENT_ADMIN_TOKEN: ${COMMENT_ADMIN_TOKEN:-change-me}
+      COMMENT_BLOCK_WORDS: ${COMMENT_BLOCK_WORDS:-}
+    volumes:
+      - ./data:/data
+    expose:
+      - "8100"
+
+  caddy:
+    image: caddy:2
+    container_name: arxiv-comments-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy_data:/data
+      - ./caddy_config:/config
+    depends_on:
+      - comments

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "latest_version": "4.3.0",
+  "download_url": "",
+  "announcements": [
+    {
+      "id": "ann-2026-12-08-v3-brand",
+      "level": "update",
+      "pinned": true,
+      "date": "2026-12-08",
+      "title": "v3 更新：新 Logo、桌宠与开机动画",
+      "summary": "电脑端和手机端启用新 Logo，新增放大镜桌宠、开机动画和更新公告。",
+      "highlights": [
+        "桌宠支持鼠标和触屏拖动，松手贴边；点击可打开快捷菜单，双击进入后台设置",
+        "首次进入播放开机动画，支持跳过，并可从桌宠菜单重播",
+        "两端共用更新公告和已读状态，桌宠角标显示未读条数"
+      ],
+      "download_url": "",
+      "min_version": "0.0.0",
+      "max_version": "99.0.0"
+    },
+    {
+      "id": "ann-2026-12-08-tip",
+      "level": "notice",
+      "pinned": false,
+      "date": "2026-12-08",
+      "title": "使用提示：版本切换与手机访问",
+      "summary": "可以在工作台切换 AI 版与数学版，并通过扫码从手机访问。",
+      "highlights": [
+        "可在「后台设置」中一键切换 AI 标准版与数学特化版",
+        "跨网连手机现已强制校验访问口令，保护本机配置安全"
+      ],
+      "download_url": "",
+      "min_version": "0.0.0",
+      "max_version": "99.0.0"
+    }
+  ]
+}

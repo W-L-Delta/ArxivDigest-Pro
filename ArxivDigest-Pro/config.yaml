@@ -1,0 +1,89 @@
+# ==============================================================================
+# ArxivDigest-Pro 统一配置文件（支持 AI 标准版 & 数学特化版自由切换）
+# 提示：你可以直接编辑此文件，或在界面/命令行用自然语言提示词自动修改：
+#   python src/configure.py --prompt "我想关注世界模型、具身智能和多模态架构，排除纯应用和医学图像"
+#   若要切换到数学特化版（arXiv + Hexagon），将下方 mode 改为 "math" 或使用 config.math.yaml
+# ==============================================================================
+
+# 运行模式："standard"（AI 通用标准版：反拼接打分）或 "math"（数学特化版：证明亮点 + Hexagon 双源）
+mode: "standard"
+
+# 数据源：AI 版默认 ["arxiv", "huggingface"]，数学版默认 ["arxiv", "hexagon"]
+sources:
+  - "arxiv"
+  - "huggingface"
+
+# 1. 目标 arXiv 领域（支持跨学科多选，可直接填 arXiv 代码如 cs.AI，或英文全称）
+# 常用代码参考：cs.AI, cs.LG, cs.CL, cs.CV, cs.RO, cs.CR, stat.ML, math.OC
+categories:
+  - "cs.AI"   # Artificial Intelligence
+  - "cs.LG"   # Machine Learning
+  - "cs.CV"   # Computer Vision and Pattern Recognition
+  - "cs.CL"   # Computation and Language
+  - "cs.RO"   # Robotics
+
+# 2. 用户自然语言研究兴趣与筛选需求（可直接修改，或通过 configure.py 用提示词更新）
+interest: |
+  1. 原生全模态/多模态基础模型架构创新（注意力机制、几何深度学习、高效长上下文、新型拓扑/深度架构）
+  2. 世界模型（World Models）、具身智能（Embodied AI / VLA / WAM）与物理一致性建模
+  3. 大模型预训练/后训练核心算法改进（RL、Flow Matching、扩散模型底层机制）
+  4. 排除：纯垂直行业套壳应用（如医疗影像微调、金融情绪分析、特定小语种适配）、简单提示词工程、综述类水文
+
+# 3. 额外自定义评审指令（会直接注入 Stage 2 深度评审提示词）
+extra_requirements: |
+  重点关注是否提出了新的数学建模、架构原语、损失函数或训练范式；
+  如果只是把现有的 A 模型 + B 注意力 + C 损失函数直接拼接并在新数据集上刷点，必须判定为纯模块拼接并直接 Pass。
+
+# 4. 筛选与评分参数
+pipeline:
+  # 每日最终推送的文章数量（最多 10 篇，宁缺毋滥，绝不拿不及格的拼接文章凑数）
+  top_k: 10
+  # 5分制及格线（支持小数，默认 3.0；凡判定为模块拼接的文章代码层强制 < 3.0 并直接 Pass）
+  pass_threshold: 3.0
+  # Stage 1（粗筛）保留进入 Stage 2 深度拆解的候选论文上限（控制 Token 成本）
+  stage1_max_candidates: 25
+  # Stage 1 粗筛每批送入 LLM 的论文篇数
+  stage1_batch_size: 12
+  # 是否尝试抓取 arXiv HTML/PDF 的 Method/Introduction 段落辅助模块拆解（强烈建议开启）
+  enable_fulltext_method_check: true
+  # 正文提取最大字符数（控制上下文长度与 API 费用）
+  fulltext_max_chars: 9000
+  # 若当日通过严格审核的论文不足 top_k，是否回溯最近 N 天内未推送过的新论文补充（0 表示不回溯）
+  backfill_days: 2
+  # 抓取单日 arXiv 列表的上限（防止单日论文过多）
+  max_papers_per_fetch: 300
+
+# 5. 论文资源配套（PDF、开源代码、模型权重）
+resources:
+  # 自动检索每篇入选论文的开源代码（GitHub/GitLab）与模型权重（Hugging Face/ModelScope）
+  fetch_code_and_weights: true
+  # 自动将当日入选的 Top 10 论文 PDF 下载到本地 outputs/pdfs_YYYY-MM-DD/ 目录
+  download_pdfs: true
+  # 邮件推送时自动将下载好的 PDF 作为附件一并发送（受下方总大小上限保护，防止被邮箱服务器拒收）
+  attach_pdfs_to_email: true
+  # 邮件 PDF 附件总大小上限（MB）；超出上限的论文仍会在正文中保留 PDF 直链
+  max_email_attachment_mb: 100
+
+# 6. LLM 模型配置（兼容 OpenAI / DeepSeek / Gemini OpenAI-compat / Qwen / OpenRouter 等）
+llm:
+  # Stage 1 粗筛模型（速度快、成本低）
+  stage1_model: "gpt-4o-mini"
+  # Stage 2 方法拆解与评分模型（建议用推理能力更强的模型）
+  stage2_model: "gpt-4o"
+  # 自然语言配置解析模型
+  config_model: "gpt-4o-mini"
+  temperature: 0.2
+  max_retries: 3
+  request_timeout: 90
+
+# 7. 定时推送与输出配置
+schedule:
+  timezone: "Asia/Shanghai"
+  hour: 8
+  minute: 0
+
+output:
+  dir: "./outputs"
+  data_dir: "./data"
+  history_file: "./data/pushed_history.json"
+  save_rejected_log: true  # 记录被 Pass 的拼接论文原因，便于复盘审计

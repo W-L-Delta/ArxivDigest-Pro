@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1220" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>论文评论 · ArxivDigest</title>
+<link rel="manifest" href="/manifest.json" />
+<style>
+  :root { --bg:#0b1220; --card:rgba(255,255,255,.055); --line:rgba(125,211,252,.25); --txt:#e2e8f0; --muted:#93a4bd; --accent:#38bdf8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:radial-gradient(circle at 50% 0%,#15243a,#080c14 65%);
+         color:var(--txt); font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+         padding:env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px); }
+  header { padding:16px 4px 8px; }
+  h1 { font-size:18px; margin:0 0 4px; letter-spacing:.3px; }
+  .sub { color:var(--muted); font-size:12px; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:10px 2px 12px; -webkit-overflow-scrolling:touch; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex:0 0 auto; padding:7px 13px; border-radius:999px; border:1px solid var(--line);
+          background:rgba(255,255,255,.04); color:var(--txt); font-size:13px; }
+  .chip.on { background:linear-gradient(135deg,#38bdf8,#2563eb); border-color:transparent; font-weight:600; }
+  .card { background:var(--card); border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:12px 14px; margin-bottom:8px; }
+  .paper { cursor:pointer; }
+  .paper .t { font-weight:600; font-size:14.5px; }
+  .meta { color:var(--muted); font-size:11.5px; margin-top:4px; display:flex; gap:8px; flex-wrap:wrap; }
+  .badge { background:rgba(56,189,248,.15); color:#7dd3fc; border-radius:6px; padding:1px 6px; font-size:11px; }
+  .btn { border:0; border-radius:10px; padding:8px 14px; font-size:13.5px; font-weight:600;
+         background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; }
+  .btn.ghost { background:rgba(255,255,255,.07); color:var(--txt); font-weight:500; }
+  input, textarea, select { width:100%; background:rgba(0,0,0,.32); border:1px solid rgba(148,163,184,.3);
+        border-radius:10px; color:var(--txt); padding:10px 12px; font:14px/1.4 inherit; outline:none; }
+  textarea { min-height:64px; resize:vertical; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .cmt { border-left:2px solid rgba(125,211,252,.35); padding-left:10px; margin:10px 0; }
+  .cmt .n { font-weight:600; font-size:13.5px; }
+  .cmt .c { margin-top:3px; word-break:break-word; }
+  .reply { margin-left:14px; border-left:2px solid rgba(255,255,255,.12); padding-left:10px; margin-top:8px; }
+  .muted { color:var(--muted); font-size:11.5px; }
+  .tiny { font-size:12px; padding:5px 10px; border-radius:8px; }
+  .hidden { display:none !important; }
+  #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:rgba(15,23,42,.95);
+           border:1px solid var(--line); color:#bae6fd; padding:9px 16px; border-radius:999px; font-size:13px;
+           opacity:0; transition:.25s; pointer-events:none; z-index:99; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>论文评论</h1>
+  <div class="sub" id="sub">加载中…</div>
+</header>
+
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<div id="detail" class="hidden"></div>
+<div id="toast"></div>
+
+<script>
+const API = location.origin;
+const EDITION = new URLSearchParams(location.search).get("edition") || "ai";
+const dev = (() => { let d = localStorage.getItem("adp_dev"); if (!d) { d = "dev-" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("adp_dev", d); } return d; })();
+let nick = localStorage.getItem("adp_nick") || "";
+let topic = "", paper = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
+async function jget(u) { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status); return r.json(); }
+async function jpost(u, body) {
+  const r = await fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || "请求失败");
+  return d;
+}
+
+async function loadTopics() {
+  const [stats, health] = await Promise.all([jget(`${API}/api/v1/topics/stats?edition=${EDITION}`), jget(`${API}/api/v1/health`)]);
+  const list = stats.topics || [];
+  $("chips").innerHTML = [`<button class="chip${topic ? "" : " on"}" data-t="">全部</button>`]
+    .concat(list.map(t => `<button class="chip${topic === t.slug ? " on" : ""}" data-t="${esc(t.slug)}">${esc(t.name)}${t.papers ? " · " + t.papers : ""}</button>`)).join("");
+  document.querySelectorAll(".chip").forEach(el => el.onclick = () => { topic = el.dataset.t; render(); });
+  $("sub").textContent = `论文 ${health.papers || 0} 篇 · 评论 ${health.comments || 0} 条 · 更新于 ${(health.last_ingest && health.last_ingest.at) || "—"}`;
+}
+
+async function render() {
+  $("detail").classList.add("hidden");
+  $("chips").classList.remove("hidden");
+  $("list").classList.remove("hidden");
+  await loadTopics();
+  const d = await jget(`${API}/api/v1/papers?edition=${EDITION}&page_size=30${topic ? "&topic=" + topic : ""}`);
+  $("list").innerHTML = (d.items || []).map(p => `
+    <div class="card paper" data-id="${esc(p.id)}" data-title="${esc(p.title)}">
+      <div class="t">${esc(p.title)}</div>
+      <div class="meta"><span class="badge">💬 ${p.comment_count || 0}</span>
+        <span>${esc((p.published || "").slice(0, 10))}</span>
+        <span>${(p.topics || []).map(esc).join(" / ")}</span></div>
+    </div>`).join("") || `<div class="card muted">这个标签下暂时没有论文。北京时间每 6 小时自动更新一次。</div>`;
+  document.querySelectorAll(".paper").forEach(el => el.onclick = () => openPaper(el.dataset.id, el.dataset.title));
+}
+
+async function openPaper(id, title) {
+  paper = { id, title };
+  $("list").classList.add("hidden");
+  $("chips").classList.add("hidden");
+  $("detail").classList.remove("hidden");
+  await renderDetail();
+}
+
+async function renderDetail() {
+  const d = await jget(`${API}/api/v1/comments?paper_id=${encodeURIComponent(paper.id)}&page_size=100&sort=new`);
+  const roots = (d.items || []).filter(c => !c.parent_id);
+  const kids = {};
+  (d.items || []).filter(c => c.parent_id).forEach(c => { (kids[c.parent_id] = kids[c.parent_id] || []).push(c); });
+  const topics = (await jget(`${API}/api/v1/topics?edition=${EDITION}`)).topics || [];
+
+  const cmtHtml = (c, depth) => `
+    <div class="cmt">
+      <div class="row" style="justify-content:space-between;">
+        <span class="n">${esc(c.nickname)}</span>
+        <span class="muted">${esc((c.created_at || "").slice(5, 16))}${c.topic ? " · " + esc(c.topic) : ""}</span>
+      </div>
+      <div class="c">${esc(c.content)}</div>
+      <div class="row" style="gap:8px;margin-top:6px;">
+        <button class="btn ghost tiny" data-like="${c.id}">👍 ${c.likes}</button>
+        ${depth < 2 ? `<button class="btn ghost tiny" data-reply="${c.id}">回复</button>` : ""}
+        <button class="btn ghost tiny" data-report="${c.id}">举报</button>
+      </div>
+      ${(kids[c.id] || []).map(k => `<div class="reply">${cmtHtml(k, depth + 1)}</div>`).join("")}
+    </div>`;
+
+  $("detail").innerHTML = `
+    <div class="row" style="margin-bottom:10px;">
+      <button class="btn ghost tiny" id="back">← 返回</button>
+      <span class="muted">${(d.items || []).length} 条评论</span>
+    </div>
+    <div class="card"><div class="t">${esc(paper.title)}</div>
+      <div class="meta"><span class="muted">${esc(paper.id)}</span></div></div>
+    <div class="card">
+      <div class="row" style="gap:8px;margin-bottom:8px;">
+        <input id="nick" placeholder="昵称" value="${esc(nick)}" style="flex:1;" />
+        <select id="tp" style="width:120px;"><option value="">不选标签</option>
+          ${topics.map(t => `<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join("")}</select>
+      </div>
+      <textarea id="content" placeholder="说说这篇论文…（最多 500 字）"></textarea>
+      <div class="row" style="justify-content:flex-end;margin-top:8px;"><button class="btn" id="send">发表评论</button></div>
+    </div>
+    <div class="card">${roots.map(c => cmtHtml(c, 0)).join("") || '<div class="muted">还没有评论，来抢第一条。</div>'}</div>
+  `;
+
+  $("back").onclick = () => render();
+  $("send").onclick = async () => {
+    const v = $("content").value.trim(); if (!v) return toast("写点什么再发");
+    nick = ($("nick").value || "").trim() || "匿名";
+    localStorage.setItem("adp_nick", nick);
+    try {
+      await jpost(`${API}/api/v1/comments`, { paper_id: paper.id, paper_title: paper.title, edition: EDITION,
+        topic: $("tp").value, nickname: nick, content: v, device_id: dev });
+      toast("已发布"); renderDetail();
+    } catch (e) { toast("发布失败：" + e.message); }
+  };
+  document.querySelectorAll("[data-like]").forEach(el => el.onclick = async () => {
+    try { const r = await jpost(`${API}/api/v1/comments/${el.dataset.like}/like`, { device_id: dev }); el.textContent = "👍 " + r.likes; }
+    catch (e) { toast("点赞失败"); }
+  });
+  document.querySelectorAll("[data-report]").forEach(el => el.onclick = async () => {
+    try { await jpost(`${API}/api/v1/comments/${el.dataset.report}/report`, { reason: "用户举报", device_id: dev }); toast("已举报"); }
+    catch (e) { toast("举报失败"); }
+  });
+  document.querySelectorAll("[data-reply]").forEach(el => el.onclick = () => {
+    const pid = el.dataset.reply;
+    const box = document.createElement("div");
+    box.className = "card";
+    box.innerHTML = `<div class="muted" style="margin-bottom:6px;">回复 #${pid}</div>
+      <textarea placeholder="写下你的回复…"></textarea>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px;">
+        <button class="btn ghost tiny" data-cancel="1">取消</button>
+        <button class="btn tiny" data-ok="1">回复</button></div>`;
+    el.closest(".cmt").appendChild(box);
+    box.querySelector("[data-cancel]").onclick = () => box.remove();
+    box.querySelector("[data-ok]").onclick = async () => {
+      const v = box.querySelector("textarea").value.trim(); if (!v) return toast("写点什么");
+      try {
+        await jpost(`${API}/api/v1/comments`, { paper_id: paper.id, paper_title: paper.title, edition: EDITION,
+          nickname: nick || "匿名", content: v, device_id: dev, parent_id: Number(pid) });
+        toast("已回复"); renderDetail();
+      } catch (e) { toast("失败：" + e.message); }
+    };
+  });
+}
+
+render().catch(e => { $("sub").textContent = "加载失败：" + e.message; });
+</script>
+</body>
+</html>

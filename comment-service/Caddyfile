@@ -1,0 +1,5 @@
+# 把 comments.example.com 换成你自己的域名，并确保域名 A 记录指向本机 IP
+comments.example.com {
+    encode gzip
+    reverse_proxy comments:8100
+}
