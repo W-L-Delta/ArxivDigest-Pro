@@ -90,6 +90,28 @@
 
 ---
 
+
+---
+
+## 界面预览
+
+<div align="center">
+
+### 🖥️ 电脑端 · 空间玻璃工作台
+
+<img src="docs/screenshots/desktop.png" width="900" alt="电脑端工作台" />
+
+<br/><br/>
+
+### 📱 手机端 · PWA 沉浸式入口
+
+<table><tr>
+<td align="center"><img src="docs/screenshots/mobile.jpg" width="290" alt="手机端主页" /><br/><sub>手机端主页</sub></td>
+<td align="center"><img src="docs/screenshots/splash.jpg" width="290" alt="手机端开机动画" /><br/><sub>放大镜开机动画</sub></td>
+</tr></table>
+
+</div>
+
 ---
 
 ## 快速开始
