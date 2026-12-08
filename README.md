@@ -89,28 +89,6 @@
 
 ---
 
-## 界面预览
-
-<div align="center">
-
-### 🖥️ 电脑版 · 赛博雨夜空间玻璃工作台
-
-<img src="docs/screenshots/desktop.png" width="860" alt="电脑版工作台" />
-
-<br/><br/>
-
-### 📱 手机版 · 数学方向按标签找论文
-
-<img src="docs/screenshots/mobile.png" width="300" alt="手机版" />
-
-<br/><br/>
-
-### 💬 云端共享评论区
-
-<img src="docs/screenshots/comments.png" width="560" alt="云端共享评论区" />
-
-</div>
-
 ---
 
 ## 快速开始
