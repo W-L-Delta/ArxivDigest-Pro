@@ -93,6 +93,35 @@ class TestSecurityAndKatex(unittest.TestCase):
         r_blocked = client.post("/api/login", json={"password": "right-password"}, headers=hdrs)
         self.assertEqual(r_blocked.status_code, 429)
 
+    def test_non_ascii_password_can_log_in(self):
+        """A Chinese passcode must log in, not blow up with a 500.
+
+        hmac.compare_digest() raises ``TypeError`` when either *str* holds
+        non-ASCII characters, so the login route used to explode for every
+        Chinese passcode. Regression guard for that.
+        """
+        passcode = "我的论文助手2026"
+        app = create_app(
+            config_path=self.cfg_path,
+            enable_scheduler=False,
+            port=8080,
+            dashboard_password=passcode,
+        )
+        client = TestClient(app)
+        # Remote branch: a direct-local request skips auth entirely, so pretend
+        # to come through the tunnel and make sure compare_digest runs.
+        remote_headers = {"Host": "random-slug.trycloudflare.com", "CF-Connecting-IP": "203.0.113.9"}
+
+        ok = client.post("/api/login", json={"password": passcode, "email": ""}, headers=remote_headers)
+        self.assertEqual(ok.status_code, 200)
+
+        bad = client.post("/api/login", json={"password": "另一个错误口令", "email": ""}, headers=remote_headers)
+        self.assertEqual(bad.status_code, 401)
+
+        # A passcode that merely shares bytes with the real one must not pass.
+        near = client.post("/api/login", json={"password": passcode + "x", "email": ""}, headers=remote_headers)
+        self.assertEqual(near.status_code, 401)
+
     def test_gmail_callback_escapes_xss(self):
         app = create_app(
             config_path=self.cfg_path,

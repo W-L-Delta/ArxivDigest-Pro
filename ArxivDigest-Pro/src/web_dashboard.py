@@ -1060,7 +1060,10 @@ def create_app(
         failed_detail = ""
         if want_email and req.email.strip().lower() != want_email:
             failed_detail = "邮箱不正确（请填写这台电脑上配置的邮箱）"
-        elif not hmac.compare_digest(req.password.strip(), pwd):
+        elif not hmac.compare_digest(req.password.strip().encode("utf-8"), pwd.encode("utf-8")):
+            # compare_digest() raises TypeError for non-ASCII str, so a Chinese
+            # passcode used to turn every remote login into a 500 instead of a
+            # clean 401/200. Compare bytes to stay constant-time for any input.
             failed_detail = "访问密码不正确"
         if failed_detail:
             with login_failures_lock:
